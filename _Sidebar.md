@@ -1,4 +1,4 @@
-### [Core](https://github.com/abria/agpunicas/wiki/Core)
+## [Core](https://github.com/abria/agpunicas/wiki/Core)
 * [Scene/View Framework](https://github.com/abria/agpunicas/wiki/SceneViewFramework)
   *  [Game](https://github.com/abria/agpunicas/wiki/Game)
   *  [Scene](https://github.com/abria/agpunicas/wiki/Scene)
