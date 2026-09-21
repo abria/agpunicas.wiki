@@ -19,7 +19,15 @@ L'obiettivo non è sostituire la lettura del codice, ma offrire una mappa: quali
 11. [Editor dei livelli](Core-Editor)
 12. [Post-processing e shader](Core-Shader)
 
-Le pagine dedicate ai tre motori di gioco verranno aggiunte in un secondo momento.
+## Esempi di gioco
+
+I tre esempi condividono il core, ma implementano regole differenti. Per il primo è disponibile anche un percorso di lettura dettagliato:
+
+1. [CustomPlatformer](CustomPlatformer): fisica e collisioni personalizzate. Prosegui con [scena e risorse](CustomPlatformer-Scena-e-Risorse), [movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni) ed [entità e gameplay](CustomPlatformer-Entita-e-Gameplay).
+2. [Box2DPlatformer](Box2DPlatformer): platform con simulazione Box2D 3.x.
+3. [ActionRPG](ActionRPG): mondo visto dall'alto, interfaccia, collisioni personalizzate e pathfinding.
+
+Le panoramiche degli ultimi due esempi sono il punto di ingresso; le relative pagine tecniche verranno aggiunte in seguito.
 
 ## Come leggere il progetto
 
