@@ -23,7 +23,7 @@ flowchart TD
 | Area | Classi | Domanda a cui rispondono |
 | --- | --- | --- |
 | Avvio | `main`, `PlatformerGame` | Quali scene e servizi vengono creati? |
-| Mondo | `LevelLoader`, `PlatformerGameScene` | Quali oggetti compongono il livello e come si muove la camera? |
+| Scena di gioco | `LevelLoader`, `PlatformerGameScene` | Quali oggetti compongono il livello e come si muove la camera? |
 | Fisica | `MovableObject`, `CollidableObject` | Come si aggiornano velocità, posizione e contatti? |
 | Tipi di corpo | `StaticObject`, `DynamicObject`, `KinematicObject` | Chi si muove, chi risolve le collisioni e chi trasporta altri oggetti? |
 | Gameplay | `Mario`, `Enemy`, `HammerBrother`, `Lift`, `Trigger`, `Sword` | Quale effetto hanno input e contatti sul gioco? |
@@ -36,9 +36,9 @@ Il [diagramma completo delle classi](https://github.com/abria/agpunicas/blob/mai
 ## Dal `main()` al gioco
 
 1. `main()` registra `PlatformerGame` come istanza di `Game`, inizializza `SpriteFactory`, `LevelLoader`, `Audio` e, se abilitato, `Fonts`.
-2. `PlatformerGame::init()` carica `"overworld"`, crea l'HUD e aggiunge il menu iniziale. L'ordine nello stack è **mondo -> HUD -> menu**.
-3. Il menu è bloccante: finché rimane in cima, il mondo viene disegnato ma non riceve update e input. `New Game` ne richiede la rimozione con `popSceneLater()`.
-4. `Game::run()` passa gli eventi alle scene, aggiorna il mondo a timestep semi-fisso tramite `GameScene` e disegna con `Window` e `View`.
+2. `PlatformerGame::init()` carica `"overworld"`, crea l'HUD e aggiunge il menu iniziale. L'ordine nello stack è **scena di gioco -> HUD -> menu**.
+3. Il menu è bloccante: finché rimane in cima, la scena di gioco viene disegnata ma non riceve update e input. `New Game` ne richiede la rimozione con `popSceneLater()`.
+4. `Game::run()` passa gli eventi alle scene, aggiorna la simulazione con un semi-fixed timestep tramite `GameScene` e disegna con `Window` e `View`.
 
 `LevelLoader` costruisce il livello nel codice: non interpreta automaticamente un file immagine o JSON. La cartella `levels/` viene copiata accanto all'eseguibile, ma `LevelLoader::load("overworld")` istanzia direttamente terreno, scatole, tubi, nemici, ascensori, Mario e un trigger.
 
