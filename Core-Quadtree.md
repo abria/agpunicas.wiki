@@ -59,7 +59,7 @@ Il core usa queste operazioni per restringere il lavoro di:
 - generazione delle coppie candidate per le collisioni, se il progetto usa l'API relativa;
 - logiche di gioco che devono interrogare una regione.
 
-Il quadtree è una *broad phase*: lavora sui rettangoli di ingombro. Una collisione precisa tra forme diverse, o la decisione se una cella è percorribile, resta responsabilità del gioco.
+Il quadtree può svolgere la *broad phase*: seleziona candidati usando i rettangoli di ingombro. La *narrow phase* applica i test di collisione precisi alle forme dei candidati e resta responsabilità del gioco; anche la percorribilità delle celle è una regola del progetto.
 
 `queryIntersections()` è disponibile sull'oggetto `Quadtree`, ma il core non la chiama automaticamente per risolvere le collisioni. Le sottoclassi di gioco possono usare `objects(rect)` per recuperare candidati e poi applicare i propri collider. In `ActionRPG`, per esempio, `CollidableObject` usa la query spaziale, mentre `RPGGameScene::isEmpty()` considera solo gli oggetti statici per la percorribilità.
 
