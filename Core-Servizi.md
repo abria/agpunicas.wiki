@@ -1,6 +1,6 @@
 # Servizi e risorse
 
-Alcune funzionalita devono essere condivise da tutto il programma. Il core le raccoglie in servizi accessibili tramite il template `Singleton`.
+Alcune funzionalità devono essere condivise da tutto il programma. Il core le raccoglie in servizi accessibili tramite il template `Singleton`.
 
 ## Singleton
 
@@ -11,9 +11,11 @@ Audio::instance()->playSound("jump");
 auto font = Fonts::instance()->font("Lucida");
 ```
 
-`setInstance()` permette anche un uso polimorfico. `Game`, per esempio, puo registrare come istanza globale un oggetto di una classe derivata definita dal progetto.
+`setInstance()` permette anche un uso polimorfico. `Game`, per esempio, può registrare come istanza globale un oggetto di una classe derivata definita dal progetto.
 
-Le istanze vengono create al primo accesso e devono essere distrutte con `uninstance()` durante la chiusura. Il pattern e comodo per servizi realmente globali, ma non va usato come sostituto automatico del passaggio esplicito delle dipendenze.
+Le istanze vengono create al primo accesso e devono essere distrutte con `uninstance()` durante la chiusura. Il pattern è comodo per servizi realmente globali, ma non va usato come sostituto automatico del passaggio esplicito delle dipendenze.
+
+`instance()` costruisce l'oggetto soltanto alla prima richiesta. `setInstance()` elimina l'istanza precedente e registra un puntatore già creato: così un `Game*` può riferirsi alla sottoclasse scelta dal progetto. L'ordine conta: `Game` crea il renderer nel proprio costruttore, quindi le factory di texture possono inizializzarsi dopo; i servizi di audio e font vengono inizializzati prima di usarli nelle scene. Evita di richiamare `instance()` dopo `uninstance()` durante la chiusura, perché ne creerebbe una nuova.
 
 ## Audio
 
@@ -24,13 +26,17 @@ assets/sounds/*.wav
 assets/musics/*.wav
 ```
 
-L'identificatore usato dal codice deriva dal nome del file. I suoni dispongono di piu tracce, cosi lo stesso effetto puo sovrapporsi a se stesso; la musica usa invece una traccia dedicata.
+L'identificatore usato dal codice deriva dal nome del file. I suoni dispongono di più tracce, così lo stesso effetto può sovrapporsi a sé stesso; la musica usa invece una traccia dedicata.
 
-Il servizio espone operazioni per riprodurre, fermare, mettere in pausa e riprendere suoni e musica. La riproduzione in loop e controllata dal parametro `loops`.
+Il servizio espone operazioni per riprodurre, fermare, mettere in pausa e riprendere suoni e musica. La riproduzione in loop è controllata dal parametro `loops`.
+
+`Audio` crea un mixer SDL3_mixer e una traccia dedicata alla musica. Ogni chiamata a `playSound()` può creare una nuova traccia per quel suono; `forceReplay` ferma le tracce precedenti dello stesso ID prima di riprodurlo. `stopSound(id)` agisce su tutte le tracce di quell'effetto. Per la musica ci sono `playMusic()`, `pauseMusic()`, `resumeMusic()` e `haltMusic()`. Gli ID sono i nomi dei file senza estensione: `assets/sounds/jump.wav` diventa `"jump"`.
+
+Se un ID audio non esiste, il servizio non può riprodurre il file; controlla prima il nome e la cartella esportata accanto all'eseguibile. `pauseAllLoopingSounds()` e `resumeAllLoopingSounds()` riguardano gli effetti in loop, non sostituiscono i comandi separati per la musica.
 
 ## Font
 
-`Fonts` e disponibile quando il core viene compilato con `WITH_TTF`. Carica i file trovati in:
+`Fonts` è disponibile quando il core viene compilato con `WITH_TTF`. Carica i file trovati in:
 
 ```text
 assets/fonts/
@@ -38,15 +44,19 @@ assets/fonts/
 
 I font vengono aperti a una risoluzione di rasterizzazione comune e sono poi usati da `TextSprite` per generare le texture del testo. Anche qui l'accesso avviene per nome, senza riaprire il file a ogni scritta.
 
+`Fonts::font(name)` restituisce un `TTF_Font*` caricato in precedenza; se il nome non compare nella mappa, segnala l'assenza e restituisce `nullptr`. `TextSprite` usa questo font per generare una texture soltanto quando cambia testo o colore. La dimensione finale della scritta viene calcolata durante il rendering in base al rettangolo dell'oggetto, ai margini e ai limiti opzionali.
+
 ## Scheduler
 
-Lo `Scheduler` appartiene a ogni `Scene` e consente di eseguire una funzione dopo un intervallo, una sola volta o periodicamente. Anche `Object` espone metodi di scheduling, collegando le attivita alla scena che lo contiene.
+Lo `Scheduler` appartiene a ogni `Scene` e consente di eseguire una funzione dopo un intervallo, una sola volta o periodicamente. Anche `Object` espone metodi di scheduling, collegando le attività alla scena che lo contiene.
 
-E adatto a eventi di gioco come cooldown, animazioni ritardate e transizioni. Non crea thread: le funzioni vengono eseguite durante l'aggiornamento della scena.
+È adatto a eventi di gioco come cooldown, animazioni ritardate e transizioni. Non crea thread: le funzioni vengono eseguite durante l'aggiornamento della scena.
+
+Per i dettagli su `loop`, congelamento degli oggetti e rimozione differita degli scheduler, vedi [Scene, oggetti e scheduling](Core-Scene-e-Oggetti).
 
 ## Percorso degli asset
 
-I servizi costruiscono i percorsi a partire da `SDL_GetBasePath()`, cioe dalla cartella dell'eseguibile, e poi cercano la sottocartella `assets`.
+I servizi costruiscono i percorsi a partire da `SDL_GetBasePath()`, cioè dalla cartella dell'eseguibile, e poi cercano la sottocartella `assets`.
 
 ```text
 cartella-eseguibile/
@@ -59,16 +69,27 @@ cartella-eseguibile/
 
 Per rispettare questo contratto, i progetti copiano gli asset accanto all'eseguibile con un comando post-build di CMake. Il programma non dipende quindi dalla cartella dalla quale viene avviato.
 
+Le `SpriteFactory` dei progetti leggono invece la cartella `sprites/` accanto all'eseguibile; altri contenuti, come livelli o shader, mantengono cartelle proprie. Il principio resta lo stesso: il riferimento è **la directory dell'eseguibile**, non la directory corrente da cui si lancia il programma.
+
+| Risorsa | Percorso tipico accanto all'eseguibile | Caricatore |
+| --- | --- | --- |
+| Sprite e spritesheet | `sprites/` | `SpriteFactory` del progetto |
+| Effetti sonori | `assets/sounds/` | `Audio` del core |
+| Musica | `assets/musics/` | `Audio` del core |
+| Font | `assets/fonts/` | `Fonts` del core, con `WITH_TTF` |
+
+I `CMakeLists.txt` dei tre progetti contengono comandi `POST_BUILD` con `copy_directory` verso `$<TARGET_FILE_DIR:...>`. Se un asset compare nel repository ma non nel gioco avviato, verifica sia il percorso atteso dal caricatore sia che la copia post-build sia stata eseguita per la configurazione e il target effettivamente lanciati.
+
 ## Dipendenze opzionali
 
-Il file CMake del core collega SDL3 e SDL3_image. Le altre capacita sono abilitate in base alle opzioni del progetto:
+Il file CMake del core collega SDL3 e SDL3_image. Le altre capacità sono abilitate in base alle opzioni del progetto:
 
-| Opzione | Funzionalita |
+| Opzione | Funzionalità |
 | --- | --- |
 | `WITH_TTF` | `Fonts` e `TextSprite` con SDL3_ttf |
 | `WITH_SHADERS` | post-processing GPU con OpenGL e GLEW |
 
-SDL3_mixer e attualmente una dipendenza del core ed e collegato sempre, perche il servizio `Audio` fa parte della libreria.
+SDL3_mixer è attualmente una dipendenza del core ed è collegato sempre, perché il servizio `Audio` fa parte della libreria.
 
 ## Sorgenti
 
@@ -80,4 +101,4 @@ SDL3_mixer e attualmente una dipendenza del core ed e collegato sempre, perche i
 - [`Scheduler.h`](https://github.com/abria/agpunicas/blob/main/core/Scheduler.h)
 - [`CMakeLists.txt`](https://github.com/abria/agpunicas/blob/main/core/CMakeLists.txt)
 
-Prosegui con [Editor dei livelli](Core-Editor).
+Prosegui con [Come estendere il core](Core-Estendere-il-Core).
