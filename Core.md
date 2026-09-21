@@ -1,8 +1,8 @@
 # Panoramica del core
 
-Il `core` e lo strato comune usato dai progetti agpunicas. Gestisce il ciclo dell'applicazione e i servizi generali, lasciando ai singoli giochi la definizione di fisica, collisioni, intelligenza artificiale e regole.
+Il `core` è lo strato comune usato dai progetti agpunicas. Gestisce il ciclo dell'applicazione e i servizi generali, lasciando ai singoli giochi la definizione di fisica, collisioni, intelligenza artificiale e regole.
 
-## Responsabilita principali
+## Responsabilità principali
 
 | Area | Classi principali | Scopo |
 | --- | --- | --- |
@@ -32,12 +32,20 @@ flowchart TD
     GameScene --> OverlayScene
 ```
 
-La distinzione piu importante e questa:
+La distinzione più importante è questa:
 
 - una `Scene` decide **quali oggetti esistono e vengono aggiornati**;
 - una `View` decide **quale parte della scena viene mostrata**;
-- un `RenderableObject` descrive **dove e con quali proprieta disegnare**;
+- un `RenderableObject` descrive **dove e con quali proprietà disegnare**;
 - uno `Sprite` descrive **quale immagine usare e come campionarla**.
+
+`Game` non disegna direttamente gli oggetti: consegna le scene alla `Window`. È `View::render()` che cerca gli oggetti nell'area visibile, li ordina per `layer` e chiama `draw()` sui `RenderableObject`. Per la logica accade l'inverso: `Game` passa il tempo trascorso alle scene, che aggiornano gli oggetti secondo il proprio modello temporale.
+
+## Dal progetto al primo frame
+
+Nei tre esempi, `main()` registra una sottoclasse di `Game`, inizializza le risorse necessarie, chiama `init()` e infine `run()`. `init()` costruisce il mondo e inserisce le scene nello stack. Un oggetto creato con una `Scene*` si registra automaticamente nella scena; questa lo trasferisce nel proprio contenitore all'aggiornamento successivo. La finestra e il renderer SDL sono già disponibili quando vengono inizializzate le factory di sprite.
+
+L'ordine di studio suggerito è: [`Game`](Core-Architettura), [eventi](Core-Input-e-Eventi), [`Scene` e `Object`](Core-Scene-e-Oggetti), [`View`](Core-Rendering), [`Sprite`](Core-Sprite-e-Testo). In seguito affronta [overlay e UI](Core-UI-e-Overlay), [quadtree](Core-Quadtree) e [risorse](Core-Servizi).
 
 ## Dipendenze
 
@@ -53,7 +61,9 @@ Le opzioni CMake `WITH_TTF` e `WITH_SHADERS` abilitano i moduli opzionali. Il co
 
 ## Cosa appartiene ai progetti
 
-Il core non conosce concetti come Mario, Link, Box2D, gravita, vita o nemici. Queste idee appartengono ai progetti concreti, che specializzano `Game`, `GameScene`, `Object` e `RenderableObject` oppure costruiscono classi nuove sopra di esse.
+Il core non conosce concetti come Mario, Link, Box2D, gravità, vita o nemici. Queste idee appartengono ai progetti concreti, che specializzano `Game`, `GameScene`, `Object` e `RenderableObject` oppure costruiscono classi nuove sopra di esse.
+
+Le `SpriteFactory` e i `LevelLoader` presenti nei progetti sono esempi di questo livello applicativo: non sono classi del core. Per aggiungere una nuova entità o schermata, segui la [guida all'estensione](Core-Estendere-il-Core).
 
 ## Sorgenti di riferimento
 
