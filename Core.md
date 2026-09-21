@@ -7,8 +7,8 @@ Il `core` è lo strato comune usato dai progetti agpunicas. Gestisce il ciclo de
 | Area | Classi principali | Scopo |
 | --- | --- | --- |
 | Applicazione | `Game`, `Window` | Avvio SDL, game loop, eventi, stack delle scene e presentazione dei frame. |
-| Mondo | `Scene`, `GameScene`, `Object` | Contenimento, aggiornamento e interrogazione degli oggetti. |
-| Interfaccia | `UIScene`, `OverlayScene` | Menu, HUD, livelli sovrapposti e parallasse. |
+| Scena di gioco | `Scene`, `GameScene`, `Object` | Contenimento, aggiornamento e query sugli oggetti. |
+| Interfaccia | `UIScene`, `OverlayScene` | Menu, HUD, overlay e parallax. |
 | Rendering | `View`, `RenderableObject` | Camera, viewport, culling, ordinamento per layer e disegno. |
 | Immagini | `Sprite` e derivate | Texture, animazioni, composizione a tile, riempimenti e testo. |
 | Query spaziali | `Quadtree` | Riduzione degli oggetti da esaminare per rendering e query geometriche. |
@@ -43,7 +43,7 @@ La distinzione più importante è questa:
 
 ## Dal progetto al primo frame
 
-Nei tre esempi, `main()` registra una sottoclasse di `Game`, inizializza le risorse necessarie, chiama `init()` e infine `run()`. `init()` costruisce il mondo e inserisce le scene nello stack. Un oggetto creato con una `Scene*` si registra automaticamente nella scena; questa lo trasferisce nel proprio contenitore all'aggiornamento successivo. La finestra e il renderer SDL sono già disponibili quando vengono inizializzate le factory di sprite.
+Nei tre esempi, `main()` registra una sottoclasse di `Game`, inizializza le risorse necessarie, chiama `init()` e infine `run()`. `init()` costruisce la scena di gioco e la inserisce nello stack. Un oggetto creato con una `Scene*` si registra automaticamente nella scena; questa lo trasferisce nel proprio contenitore all'aggiornamento successivo. La finestra e il renderer SDL sono già disponibili quando vengono inizializzate le factory di sprite.
 
 L'ordine di studio suggerito è: [`Game`](Core-Architettura), [eventi](Core-Input-e-Eventi), [`Scene` e `Object`](Core-Scene-e-Oggetti), [`View`](Core-Rendering), [`Sprite`](Core-Sprite-e-Testo). In seguito affronta [overlay e UI](Core-UI-e-Overlay), [quadtree](Core-Quadtree) e [risorse](Core-Servizi).
 
