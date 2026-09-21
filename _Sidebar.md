@@ -30,7 +30,7 @@
 
 - [Panoramica](Box2DPlatformer)
 - [Scena e risorse](Box2DPlatformer-Scena-e-Risorse)
-- [Corpi e contatti](Box2DPlatformer-Corpi-e-Contatti)
+- [World, body e contatti](Box2DPlatformer-Corpi-e-Contatti)
 - [Entità e gameplay](Box2DPlatformer-Entita-e-Gameplay)
 
 ### ActionRPG
