@@ -1,12 +1,12 @@
 # Editor dei livelli
 
-Il core include un piccolo editor visuale per descrivere la geometria di un livello. L'editor non crea direttamente nemici, piattaforme o portali: salva forme, nomi e categorie in JSON. Sara poi il progetto a interpretare quei dati.
+Il core include un piccolo editor visuale per descrivere la geometria di un livello. L'editor non crea direttamente nemici, piattaforme o portali: salva forme, nomi e categorie in JSON. Sarà poi il progetto a interpretare quei dati.
 
 ## Componenti
 
-| Classe | Responsabilita |
+| Classe | Responsabilità |
 | --- | --- |
-| `EditorScene` | Gestisce modalita, input, griglia, camera e salvataggio |
+| `EditorScene` | Gestisce modalità, input, griglia, camera e salvataggio |
 | `EditorUI` | Mostra aiuti, coordinate, cursore e campi di testo |
 | `EditableObject` | Rappresenta una forma selezionabile e serializzabile |
 
@@ -18,7 +18,7 @@ Quando si apre l'editor, `EditorScene` e `EditorUI` vengono aggiunte allo stack 
 
 - rettangolo allineato agli assi (`rect`);
 - rettangolo ruotato (`rotRect`);
-- spezzata composta da piu punti (`multiline`).
+- spezzata composta da più punti (`multiline`).
 
 Ogni forma possiede inoltre:
 
@@ -28,7 +28,7 @@ Ogni forma possiede inoltre:
 
 ## Flusso di lavoro
 
-In modalita normale si puo selezionare un oggetto con il tasto sinistro, eliminarlo con il destro e spostare la vista con il tasto centrale. Gli strumenti principali sono:
+In modalità normale si può selezionare un oggetto con il tasto sinistro, eliminarlo con il destro e spostare la vista con il tasto centrale. Gli strumenti principali sono:
 
 | Comando | Azione |
 | --- | --- |
@@ -40,7 +40,7 @@ In modalita normale si puo selezionare un oggetto con il tasto sinistro, elimina
 | `G` | Mostra o nasconde la griglia |
 | `Ctrl+S` | Salva il JSON |
 | `Q` | Salva ed esce dall'editor |
-| `Esc` | Annulla la modalita corrente |
+| `Esc` | Annulla la modalità corrente |
 
 La rotellina controlla zoom o rotazione in base allo stato. Con `Ctrl` modifica invece la dimensione delle celle della griglia.
 
@@ -72,13 +72,13 @@ Per un rettangolo ruotato vengono salvati centro, dimensioni e angolo; per una s
 
 ## Dal JSON al gioco
 
-La separazione piu importante e questa:
+La separazione più importante è questa:
 
 ```text
 Editor -> descrizione geometrica e categorie -> LevelLoader del progetto -> oggetti di gioco
 ```
 
-Il core sa che una forma appartiene, per esempio, alla categoria `Portal`, ma non sa quale classe concreta istanziare. Questa associazione appartiene al caricatore del singolo motore o progetto. Di conseguenza lo stesso editor puo servire giochi con regole molto diverse.
+Il core sa che una forma appartiene, per esempio, alla categoria `Portal`, ma non sa quale classe concreta istanziare. Questa associazione appartiene al caricatore del singolo motore o progetto. Di conseguenza lo stesso editor può servire giochi con regole molto diverse.
 
 ## Sorgenti
 
