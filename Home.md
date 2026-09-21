@@ -24,8 +24,8 @@ L'obiettivo non è sostituire la lettura del codice, ma offrire una mappa: quali
 I tre esempi condividono il core, ma implementano regole differenti. Per i primi due è disponibile anche un percorso di lettura dettagliato:
 
 1. [CustomPlatformer](CustomPlatformer): fisica e collisioni personalizzate. Prosegui con [scena e risorse](CustomPlatformer-Scena-e-Risorse), [movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni) ed [entità e gameplay](CustomPlatformer-Entita-e-Gameplay).
-2. [Box2DPlatformer](Box2DPlatformer): platform con simulazione Box2D 3.x. Prosegui con [scena e risorse](Box2DPlatformer-Scena-e-Risorse), [corpi e contatti](Box2DPlatformer-Corpi-e-Contatti) ed [entità e gameplay](Box2DPlatformer-Entita-e-Gameplay).
-3. [ActionRPG](ActionRPG): mondo visto dall'alto, interfaccia, collisioni personalizzate e pathfinding.
+2. [Box2DPlatformer](Box2DPlatformer): platform con simulazione Box2D 3.x. Prosegui con [scena e risorse](Box2DPlatformer-Scena-e-Risorse), [world, body e contatti](Box2DPlatformer-Corpi-e-Contatti) ed [entità e gameplay](Box2DPlatformer-Entita-e-Gameplay).
+3. [ActionRPG](ActionRPG): gioco con vista dall'alto, interfaccia, collisioni personalizzate e pathfinding.
 
 Per ActionRPG è disponibile per ora la panoramica; le pagine tecniche verranno aggiunte in seguito.
 
@@ -43,7 +43,7 @@ Il **core non è un motore fisico**: fornisce l'infrastruttura comune sulla qual
 
 ## Una mappa mentale
 
-Durante un frame, `Game` raccoglie gli eventi e aggiorna le scene; la `Window` chiede poi a ciascuna scena di disegnarsi. Una `GameScene` aggiorna gli `Object` del mondo, mentre la sua `View` seleziona quelli nella camera. Soltanto gli oggetti renderizzabili arrivano allo `Sprite`, che legge una regione di texture. In breve:
+Durante un frame, `Game` raccoglie gli eventi e aggiorna le scene; la `Window` chiede poi a ciascuna scena di disegnarsi. Una `GameScene` aggiorna i propri `Object`, mentre la sua `View` seleziona quelli nella camera. Soltanto gli oggetti renderizzabili arrivano allo `Sprite`, che legge una regione di texture. In breve:
 
 ```text
 Game -> Scene/GameScene -> Object
