@@ -2,6 +2,8 @@
 
 `Scene` e `Object` formano il modello base del mondo. Una scena possiede gli oggetti; ogni oggetto conosce la scena alla quale appartiene.
 
+Un punto essenziale: **scena, oggetto e disegno sono livelli diversi**. `Scene` contiene e interroga; `Object` ha posizione e comportamento; soltanto `RenderableObject` aggiunge dati grafici. Una query può quindi restituire anche oggetti che non sono disegnati.
+
 ## Gerarchia delle scene
 
 ```mermaid
@@ -20,12 +22,14 @@ Offre i servizi comuni:
 - contenitore degli oggetti;
 - aggiunta e rimozione differite;
 - query per rettangolo o punto;
-- raycast e ricerca dell'intersezione piu vicina;
+- raycast e ricerca dell'intersezione più vicina;
 - scheduler associati alla scena;
 - stato `visible`, `active` e `blocking`;
 - inoltro di eventi e rendering tramite una `View`.
 
 L'aggiunta e la rimozione sono differite per evitare di invalidare il vettore degli oggetti mentre lo si sta attraversando. `newObject()` inserisce in una coda; `killObject()` marca l'oggetto e la cancellazione effettiva avviene in `refreshObjects()`.
+
+`Scene::update()` chiama `refreshObjects()` e poi aggiorna gli scheduler della scena. La scena base non esegue `Object::update()` per tutti gli oggetti: lo fanno le sottoclassi. Questo è il motivo per cui `GameScene` e `UIScene` hanno modelli temporali diversi pur condividendo lo stesso contenitore.
 
 ### `GameScene`
 
@@ -41,9 +45,13 @@ Rappresenta il mondo di gioco. Aggiunge:
 
 Una sottoclasse normalmente implementa `updateControls()` e specializza il comportamento della camera o del mondo.
 
+L'ordine di `GameScene::update()` è: manutenzione della scena, overlay, controlli, mondo, camera. Il mondo usa un accumulatore: ogni volta che supera `_dt`, `updateWorld()` esegue un passo sugli oggetti non `freezed`. Controlli e camera usano invece il delta ricevuto da `Game` per il frame corrente. La gestione della fisica e delle collisioni precise è lasciata alle classi del progetto.
+
 ### `UIScene`
 
-Aggiorna gli oggetti una volta per frame con il delta reale. E adatta a HUD e menu, dove non serve una simulazione a passo fisso.
+Aggiorna gli oggetti una volta per frame con il delta reale. È adatta a HUD e menu, dove non serve una simulazione a passo fisso.
+
+`UIScene::update()` richiama prima `Scene::update()` e poi, se la scena è `active`, chiama `update(timeToSimulate)` su ciascun oggetto. In questa implementazione non usa l'accumulatore né controlla il flag `freezed` per ogni oggetto come fa `GameScene`.
 
 ## Ciclo di vita di un oggetto
 
@@ -65,17 +73,21 @@ if (health <= 0)
 
 Questo permette alla scena di completare in sicurezza l'iterazione corrente.
 
+Più precisamente, la scena marca l'oggetto come `killed` e lo inserisce tra quelli da rimuovere; `refreshObjects()` attende almeno due iterazioni di aggiornamento dell'oggetto prima di eliminarlo dal contenitore. Non assumere quindi che `kill()` cancelli immediatamente il puntatore o che un oggetto marcato smetta da solo di essere disegnato. Dopo `kill()`, evita di conservarne riferimenti a lungo termine.
+
 ## Dati e comportamento di `Object`
 
 Ogni oggetto possiede:
 
-- un `RectF`, cioe posizione e dimensione nel sistema di coordinate della scena;
+- un `RectF`, cioè posizione e dimensione nel sistema di coordinate della scena;
 - un `layer` usato per l'ordine di disegno;
 - un identificatore numerico;
 - gli stati `freezed` e `killed`;
 - il tempo trascorso e una collezione di scheduler.
 
-Le sottoclassi ridefiniscono soprattutto `update()`, le query geometriche e `name()`. Gli spostamenti devono passare da `setPos()` o `setRect()`, perche la scena usa la notifica `objectMoved()` per aggiornare le strutture spaziali. Il `setSize()` della classe base non invia questa notifica: con il quadtree attivo, un cambio di dimensione va applicato tramite `setRect()` oppure gestito esplicitamente dalla sottoclasse.
+Il rettangolo appartiene a `Object` ed è espresso nelle coordinate della scena, non in pixel dello schermo. `layer` cambia l'ordine di disegno ma non la priorità di aggiornamento né la precisione di una collisione. `contains()`, `intersectsRect()` e `intersectsLine()` usano di default il rettangolo: le sottoclassi possono specializzarli per forme più ricche.
+
+Le sottoclassi ridefiniscono soprattutto `update()`, le query geometriche e `name()`. Gli spostamenti devono passare da `setPos()` o `setRect()`, perché la scena usa la notifica `objectMoved()` per aggiornare le strutture spaziali. Il `setSize()` della classe base non invia questa notifica: con il quadtree attivo, un cambio di dimensione va applicato tramite `setRect()` oppure gestito esplicitamente dalla sottoclasse.
 
 ## Scheduler
 
@@ -87,7 +99,9 @@ schedule("remove", 2.0f, [this]() { kill(); });
 
 L'identificatore consente di sovrascrivere un'azione; sugli oggetti, `unschedule()` permette anche di annullarla. Il parametro `loop` permette ripetizioni; `-1` indica una ripetizione indefinita.
 
-Lo scheduler e utile per animazioni logiche, cooldown, cambi di stato e azioni differite. Non crea thread: viene aggiornato nello stesso game loop.
+Lo scheduler è utile per animazioni logiche, cooldown, cambi di stato e azioni differite. Non crea thread: viene aggiornato nello stesso game loop.
+
+Con `loop = 0` l'azione viene eseguita una volta; con un valore positivo `N`, una volta più `N` ripetizioni; con `-1`, continua indefinitamente. Usa un ritardo positivo: lo scheduler considera attivo un timer solo finché il tempo residuo è maggiore di zero. Le azioni dell'oggetto avanzano quando viene chiamato `Object::update()`; quelle della scena avanzano in `Scene::update()`. Un oggetto congelato nella `GameScene` non aggiorna neppure i propri scheduler.
 
 ## Query geometriche
 
@@ -97,9 +111,13 @@ La scena offre:
 - `objects(point)` per gli oggetti che contengono un punto;
 - `raycast(line)` per tutte le intersezioni ordinate lungo un segmento;
 - `raycastNearest(line)` per la prima intersezione;
-- `isEmpty(rect)` per verificare se un'area e libera.
+- `isEmpty(rect)` per verificare se un'area è libera.
 
-Le sottoclassi di `Object` possono ridefinire i test per usare collider piu precisi del rettangolo base.
+Le sottoclassi di `Object` possono ridefinire i test per usare collider più precisi del rettangolo base.
+
+`objects(rect)` restituisce candidati che intersecano superficialmente l'area; con il quadtree acceso la ricerca passa all'indice spaziale. `objects(point)` usa poi `contains()` per verificare i candidati. `raycast(line)` interroga prima il rettangolo che racchiude il segmento, chiama `intersectsLine()` sui candidati e ordina i risultati per parametro di impatto `tNear`. `raycastNearest()` prende il primo risultato ordinato. `isEmpty(rect)` nella `Scene` base verifica gli oggetti presenti; una sottoclasse può restringere la definizione di «occupato», come fa `RPGGameScene` per gli oggetti statici.
+
+Se vuoi aggiungere un nuovo tipo di collider, distingue sempre **ricerca dei candidati** e **test preciso**. La prima evita di esaminare tutto il mondo; il secondo applica la geometria reale del tuo gioco.
 
 ## Sorgenti di riferimento
 
@@ -108,3 +126,5 @@ Le sottoclassi di `Object` possono ridefinire i test per usare collider piu prec
 - [`GameScene.h`](https://github.com/abria/agpunicas/blob/main/core/GameScene.h)
 - [`UIScene.h`](https://github.com/abria/agpunicas/blob/main/core/UIScene.h)
 - [`Scheduler.h`](https://github.com/abria/agpunicas/blob/main/core/Scheduler.h)
+
+Prosegui con [Rendering, coordinate e camera](Core-Rendering).
