@@ -8,7 +8,7 @@ Il core distingue gli **eventi discreti** (pressione di un tasto, click, ridimen
 SDL_PollEvent -> Game::dispatchEvent -> Scene::event -> eventuale sottoclasse
 ```
 
-`Game::processEvents()` svuota la coda SDL prima di aggiornare il mondo. `dispatchEvent()` applica tre regole:
+`Game::processEvents()` svuota la coda SDL prima di aggiornare le scene. `dispatchEvent()` applica tre regole:
 
 1. gli eventi di finestra raggiungono **tutte** le scene, perché ciascuna `View` può dover ricalcolare il viewport; sul ridimensionamento viene aggiornata anche la `Window`;
 2. `Ctrl+Shift+Su/Giù` modifica la scala temporale globale;
@@ -36,18 +36,18 @@ Per un movimento mantenuto mentre il tasto è premuto, leggi invece `SDL_GetKeyb
 
 ## Mouse e coordinate
 
-Le coordinate del mouse fornite da SDL sono nello spazio della finestra. Gli oggetti vivono nello spazio della scena. Prima di usare un click per selezionare un oggetto o posizionarlo nel mondo, passa per la `View` della scena:
+Le coordinate del mouse fornite da SDL sono nello spazio della finestra. Gli oggetti vivono nello spazio della scena. Prima di usare un click per selezionare o posizionare un oggetto nella scena di gioco, passa per la sua `View`:
 
 ```cpp
 PointF worldPoint = view()->mapToScene(mouseX, mouseY);
 auto selected = objects(worldPoint);
 ```
 
-`mapToScene()` applica posizione della camera, zoom, viewport, rapporto d'aspetto e orientamento dell'asse Y. Usare direttamente `mouseX` e `mouseY` come coordinate del mondo può funzionare per caso a una risoluzione e rompersi al ridimensionamento. L'editor usa questa conversione per i click; il percorso inverso è `mapFromScene()`.
+`mapToScene()` applica posizione della camera, zoom, viewport, rapporto d'aspetto e orientamento dell'asse Y. Usare direttamente `mouseX` e `mouseY` come coordinate della scena può funzionare per caso a una risoluzione e rompersi al ridimensionamento. L'editor usa questa conversione per i click; il percorso inverso è `mapFromScene()`.
 
 ## Scene sovrapposte
 
-Una `UIScene` in cima allo stack può intercettare l'input e fermare l'aggiornamento del gioco impostando `setBlocking(true)`. Con `false`, l'evento continua anche verso le scene sottostanti. Non esiste un flag generico «evento consumato»: la propagazione è determinata da `blocking`, quindi una UI non bloccante deve essere progettata tenendo conto dell'eventuale input ricevuto anche dal mondo.
+Una `UIScene` in cima allo stack può intercettare l'input e fermare l'aggiornamento del gioco impostando `setBlocking(true)`. Con `false`, l'evento continua anche verso le scene sottostanti. Non esiste un flag generico «evento consumato»: la propagazione è determinata da `blocking`, quindi una UI non bloccante deve essere progettata tenendo conto dell'eventuale input ricevuto anche dalla scena di gioco.
 
 Il rendering non segue questa regola: anche con una UI bloccante, le scene sotto vengono comunque disegnate. Questo permette di mostrare un menu di pausa sopra il gioco fermo.
 
