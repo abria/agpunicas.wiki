@@ -1,0 +1,61 @@
+# Come estendere il core
+
+Il core offre il ciclo e le strutture comuni; ogni progetto decide quali scene creare, quali oggetti istanziare e come implementare regole e collisioni. Questa pagina collega le classi del core in un percorso di lavoro concreto.
+
+## 1. Componi l'applicazione
+
+Una sottoclasse di `Game` configura titolo, dimensioni, rapporto d'aspetto e modalità di rendering nel costruttore. In `init()` costruisce la scena di gioco e la inserisce nello stack con `pushScene()`. I prototipi registrano la sottoclasse tramite `Game::setInstance()`, inizializzano le risorse e poi chiamano `init()` e `run()`.
+
+Prima di creare una `GameScene`, deve esistere il `Game`: il costruttore della scena crea una `View` che legge `Game::instance()->aspectRatio()`. Anche le texture hanno bisogno del renderer, disponibile dopo la costruzione di `Game`.
+
+## 2. Definisci il mondo
+
+Deriva da `GameScene` per stabilire dimensioni della mappa, `pixelUnitSize` e intervallo `_dt`. Usa `updateControls()` per i comandi continui, `event()` per quelli discreti e, soltanto se serve, `updateWorld()` o `updateCamera()` per modificare il comportamento standard. Se ridefinisci `event()` o `update()`, valuta la chiamata alla versione base: altrimenti perdi inoltro ai viewport, scheduler, overlay o simulazione.
+
+I `LevelLoader` degli esempi costruiscono il mondo e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. I loader appartengono ai progetti, non al core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
+
+## 3. Aggiungi un oggetto
+
+Scegli la classe base in funzione del ruolo:
+
+| Ruolo | Punto di partenza |
+| --- | --- |
+| Logica invisibile, trigger, dato spaziale | `Object` |
+| Entità disegnata o semplice elemento UI | `RenderableObject` |
+| Corpo fisico o collider specifico del gioco | Sottoclasse del progetto, costruita sopra `Object`/`RenderableObject` |
+
+Il costruttore di `Object` chiama `scene->newObject(this)`: non aggiungere una seconda volta lo stesso puntatore. La scena incorpora le nuove istanze al successivo `refreshObjects()`. Per rimuoverle usa `kill()`, non `delete` diretto. Se sovrascrivi `update()`, chiama `Object::update(dt)` o `RenderableObject::update(dt)` secondo la tua classe base per conservare timer, scheduler, rotazione e animazione.
+
+Movimento e cambio del rettangolo devono passare da `setPos()` o `setRect()`, che notificano `Scene::objectMoved()`. `setSize()` della classe base non lo fa: con un quadtree attivo la dimensione indicizzata potrebbe diventare obsoleta.
+
+## 4. Dai un aspetto all'oggetto
+
+Il `RenderableObject` può disegnare un rettangolo colorato oppure usare uno `Sprite`. Una factory del progetto può caricare una texture una volta e creare sprite diversi per le varie regioni della spritesheet. `Sprite` non possiede il file immagine e `RenderableObject` non elimina automaticamente lo sprite nel proprio distruttore: definisci esplicitamente chi gestisce la durata delle risorse del tuo progetto. `setSprite()` offre un parametro `deallocateSprite` per l'eventuale sprite sostituito.
+
+Se il rettangolo logico è il collider e l'immagine deve estendersi oltre, usa `fit = false` e configura correttamente `pixelUnitSize`. Per UI e testo consulta [Sprite, animazioni e testo](Core-Sprite-e-Testo).
+
+## 5. Collega input, query e risorse
+
+- [Input ed eventi](Core-Input-e-Eventi): usa `event()` per pressioni singole e `updateControls()` per stato continuo.
+- [Quadtree](Core-Quadtree): attivalo prima di creare gli oggetti e verifica che la radice comprenda le posizioni raggiungibili.
+- [Servizi e asset](Core-Servizi): carica file rispetto a `SDL_GetBasePath()`, non alla directory corrente del processo.
+- [UI e overlay](Core-UI-e-Overlay): scegli fra scena UI nello stack e piano di parallasse collegato al mondo.
+
+## Dove mettere una modifica?
+
+| Esigenza | Modulo da modificare o estendere |
+| --- | --- |
+| Nuova regola di movimento | Oggetto del progetto e `GameScene::updateControls()` |
+| Nuovo menu | `UIScene` o sua sottoclasse, poi `Game::pushScene()` |
+| Nuova animazione | `AnimatedSprite` creato dalla factory del progetto |
+| Nuova collisione precisa | Metodo geometrico del collider del progetto; il core offre le query candidate |
+| Effetto su tutto il frame | `CPUShaderWindow` o `GPUShaderWindow` |
+| Formato di livello | `LevelLoader` del progetto; l'editor del core salva solo geometria e categorie |
+
+## Letture nel repository
+
+- [`ActionRPG/main.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/main.cpp) e [`RPGGame.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGame.cpp) per avvio e stack delle scene.
+- [`CustomPlatformer/LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/LevelLoader.cpp) per costruzione del mondo e degli oggetti.
+- [`core/GameScene.cpp`](https://github.com/abria/agpunicas/blob/main/core/GameScene.cpp) e [`core/Object.cpp`](https://github.com/abria/agpunicas/blob/main/core/Object.cpp) per i punti di estensione.
+
+Per gli strumenti opzionali, prosegui con [Editor dei livelli](Core-Editor) e [Post-processing e shader](Core-Shader).
