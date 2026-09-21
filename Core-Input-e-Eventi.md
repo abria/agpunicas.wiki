@@ -1,0 +1,61 @@
+# Input ed eventi
+
+Il core distingue gli **eventi discreti** (pressione di un tasto, click, ridimensionamento) dallo **stato continuo** dei comandi (un tasto tenuto premuto). La distinzione conta: i primi arrivano tramite `SDL_PollEvent()`, il secondo si legge durante l'aggiornamento.
+
+## Percorso di un evento
+
+```text
+SDL_PollEvent -> Game::dispatchEvent -> Scene::event -> eventuale sottoclasse
+```
+
+`Game::processEvents()` svuota la coda SDL prima di aggiornare il mondo. `dispatchEvent()` applica tre regole:
+
+1. gli eventi di finestra raggiungono **tutte** le scene, perché ciascuna `View` può dover ricalcolare il viewport; sul ridimensionamento viene aggiornata anche la `Window`;
+2. `Ctrl+Shift+Su/Giù` modifica la scala temporale globale;
+3. gli altri eventi partono dalla scena in cima allo stack e scendono fino alla prima scena `blocking`.
+
+`Scene::event()` aggiorna il viewport per gli eventi di finestra. Se ridefinisci `event()`, chiama prima la versione base (o `GameScene::event()` se derivi da `GameScene`), così non perdi questo comportamento e gli eventuali comandi già previsti. `GameScene` inoltra gli eventi di finestra anche ai propri overlay.
+
+## Pressione singola o comando continuo?
+
+Per un'azione che deve scattare una volta, controlla `SDL_EVENT_KEY_DOWN` e `!evt.key.repeat` dentro `event()`:
+
+```cpp
+void MyScene::event(SDL_Event& evt)
+{
+    GameScene::event(evt);
+    if (evt.type == SDL_EVENT_KEY_DOWN &&
+        evt.key.scancode == SDL_SCANCODE_SPACE && !evt.key.repeat)
+        player()->jump();
+}
+```
+
+L'esempio è schematico: `jump()` appartiene alla classe del giocatore del progetto, non a `Object` del core. Il controllo del tipo di evento deve precedere l'uso dei campi specifici di tastiera.
+
+Per un movimento mantenuto mentre il tasto è premuto, leggi invece `SDL_GetKeyboardState()` in `updateControls()` e applica la direzione al personaggio. I prototipi adottano proprio questa separazione: movimento continuo in `updateControls()`, attacco o apertura dei menu in `event()`. `GameScene::updateControls()` viene chiamato una volta per frame prima dei passi di `updateWorld()`.
+
+## Mouse e coordinate
+
+Le coordinate del mouse fornite da SDL sono nello spazio della finestra. Gli oggetti vivono nello spazio della scena. Prima di usare un click per selezionare un oggetto o posizionarlo nel mondo, passa per la `View` della scena:
+
+```cpp
+PointF worldPoint = view()->mapToScene(mouseX, mouseY);
+auto selected = objects(worldPoint);
+```
+
+`mapToScene()` applica posizione della camera, zoom, viewport, rapporto d'aspetto e orientamento dell'asse Y. Usare direttamente `mouseX` e `mouseY` come coordinate del mondo può funzionare per caso a una risoluzione e rompersi al ridimensionamento. L'editor usa questa conversione per i click; il percorso inverso è `mapFromScene()`.
+
+## Scene sovrapposte
+
+Una `UIScene` in cima allo stack può intercettare l'input e fermare l'aggiornamento del gioco impostando `setBlocking(true)`. Con `false`, l'evento continua anche verso le scene sottostanti. Non esiste un flag generico «evento consumato»: la propagazione è determinata da `blocking`, quindi una UI non bloccante deve essere progettata tenendo conto dell'eventuale input ricevuto anche dal mondo.
+
+Il rendering non segue questa regola: anche con una UI bloccante, le scene sotto vengono comunque disegnate. Questo permette di mostrare un menu di pausa sopra il gioco fermo.
+
+## Sorgenti
+
+- [`Game.cpp`](https://github.com/abria/agpunicas/blob/main/core/Game.cpp)
+- [`Scene.cpp`](https://github.com/abria/agpunicas/blob/main/core/Scene.cpp)
+- [`GameScene.cpp`](https://github.com/abria/agpunicas/blob/main/core/GameScene.cpp)
+- [`View.cpp`](https://github.com/abria/agpunicas/blob/main/core/View.cpp)
+
+Prosegui con [Scene, oggetti e scheduling](Core-Scene-e-Oggetti).
