@@ -12,17 +12,17 @@ HUD                            -> UIScene
 Menu::mainMenu()               -> UIScene bloccante
 ```
 
-`Game` aggiorna le scene dall'alto verso il basso fino alla prima bloccante e le disegna dal basso verso l'alto. Il menu iniziale ferma mondo e HUD, ma li lascia visibili sotto di sé; dopo `New Game`, la rimozione differita del menu permette al gioco di procedere. Il menu di pausa viene aggiunto con `Return` o `Esc` da `PlatformerGameScene::event()` e offre ripresa, reset e uscita.
+`Game` aggiorna le scene dall'alto verso il basso fino alla prima bloccante e le disegna dal basso verso l'alto. Il menu iniziale ferma la scena di gioco e l'HUD, ma li lascia visibili sotto di sé; dopo `New Game`, la rimozione differita del menu permette al gioco di procedere. Il menu di pausa viene aggiunto con `Return` o `Esc` da `PlatformerGameScene::event()` e offre ripresa, reset e uscita.
 
-## Mondo e camera
+## Scena e camera
 
-`LevelLoader::load("overworld")` crea una `PlatformerGameScene` con rettangolo del mondo `RectF(0, -20, 224, 50)`, `pixelUnitSize = {16, 16}` e passo di simulazione `_dt = 0,01 s`. La vista iniziale mostra `RectF(0, -12, 16, 15)`: **mappa e camera non hanno la stessa dimensione**. Il loader crea gli oggetti e chiama `setPlayer(mario)` prima di restituire la scena.
+`LevelLoader::load("overworld")` crea una `PlatformerGameScene` con rettangolo della scena `RectF(0, -20, 224, 50)`, `pixelUnitSize = {16, 16}` e timestep `_dt = 0,01 s`. La vista iniziale mostra `RectF(0, -12, 16, 15)`: **mappa e camera non hanno la stessa dimensione**. Il loader crea gli oggetti e chiama `setPlayer(mario)` prima di restituire la scena.
 
 I controlli continui vengono letti in `updateControls()`: frecce per la direzione orizzontale, spazio per il salto, `Z` per correre. La scena traduce questi input in chiamate a `Mario::move()`, `jump()` e `run()`; l'attacco con `A` è gestito invece come evento. La camera automatica segue Mario soltanto verso destra tramite un valore X non decrescente; in modalità manuale passa al comportamento della `GameScene` di base. La gestione dei tasti e del viewport è spiegata anche in [Input ed eventi](Core-Input-e-Eventi).
 
 ## HUD e menu
 
-`HUD` deriva da `UIScene` e usa una propria `View` con coordinate `16 x 15`. Crea oggetti grafici per punteggio, monete, mondo, livello, tempo e FPS. Il tempo scala nel suo `update()`; quando cambia il numero visualizzato, sostituisce lo sprite relativo. Non è il timer della fisica del mondo: il suo update dipende dalla propagazione delle scene nello stack.
+`HUD` deriva da `UIScene` e usa una propria `View` con coordinate `16 x 15`. Crea oggetti grafici per punteggio, monete, world, livello, tempo e FPS. Il tempo scala nel suo `update()`; quando cambia il numero visualizzato, sostituisce lo sprite relativo. Non è il timer della simulazione: il suo update dipende dalla propagazione delle scene nello stack.
 
 `Menu` è un'altra `UIScene`, con `blocking = true`. Ogni `MenuItem` è un `RenderableObject` con un'azione; le frecce cambiano la selezione e `Return` esegue l'azione. Le schermate sono scene, non un sistema UI separato dal core. `PlatformerGame::gameover()` aggiunge una nuova `UIScene` con l'immagine di game over e avvia la musica corrispondente.
 
