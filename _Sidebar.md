@@ -17,6 +17,23 @@
 - [Editor dei livelli](Core-Editor)
 - [Shader](Core-Shader)
 
+## Esempi di gioco
+
+### CustomPlatformer
+
+- [Panoramica](CustomPlatformer)
+- [Scena e risorse](CustomPlatformer-Scena-e-Risorse)
+- [Movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni)
+- [Entità e gameplay](CustomPlatformer-Entita-e-Gameplay)
+
+### Box2DPlatformer
+
+- [Panoramica](Box2DPlatformer)
+
+### ActionRPG
+
+- [Panoramica](ActionRPG)
+
 ## Progetto
 
 - [Repository GitHub](https://github.com/abria/agpunicas)
