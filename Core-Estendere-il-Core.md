@@ -8,11 +8,11 @@ Una sottoclasse di `Game` configura titolo, dimensioni, rapporto d'aspetto e mod
 
 Prima di creare una `GameScene`, deve esistere il `Game`: il costruttore della scena crea una `View` che legge `Game::instance()->aspectRatio()`. Anche le texture hanno bisogno del renderer, disponibile dopo la costruzione di `Game`.
 
-## 2. Definisci il mondo
+## 2. Definisci la scena di gioco
 
 Deriva da `GameScene` per stabilire dimensioni della mappa, `pixelUnitSize` e intervallo `_dt`. Usa `updateControls()` per i comandi continui, `event()` per quelli discreti e, soltanto se serve, `updateWorld()` o `updateCamera()` per modificare il comportamento standard. Se ridefinisci `event()` o `update()`, valuta la chiamata alla versione base: altrimenti perdi inoltro ai viewport, scheduler, overlay o simulazione.
 
-I `LevelLoader` degli esempi costruiscono il mondo e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. I loader appartengono ai progetti, non al core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
+I `LevelLoader` degli esempi costruiscono la scena di gioco e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. I loader appartengono ai progetti, non al core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
 
 ## 3. Aggiungi un oggetto
 
@@ -39,7 +39,7 @@ Se il rettangolo logico è il collider e l'immagine deve estendersi oltre, usa `
 - [Input ed eventi](Core-Input-e-Eventi): usa `event()` per pressioni singole e `updateControls()` per stato continuo.
 - [Quadtree](Core-Quadtree): attivalo prima di creare gli oggetti e verifica che la radice comprenda le posizioni raggiungibili.
 - [Servizi e asset](Core-Servizi): carica file rispetto a `SDL_GetBasePath()`, non alla directory corrente del processo.
-- [UI e overlay](Core-UI-e-Overlay): scegli fra scena UI nello stack e piano di parallasse collegato al mondo.
+- [UI e overlay](Core-UI-e-Overlay): scegli fra scena UI nello stack e layer di parallax collegato alla `GameScene`.
 
 ## Dove mettere una modifica?
 
@@ -55,7 +55,7 @@ Se il rettangolo logico è il collider e l'immagine deve estendersi oltre, usa `
 ## Letture nel repository
 
 - [`ActionRPG/main.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/main.cpp) e [`RPGGame.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGame.cpp) per avvio e stack delle scene.
-- [`CustomPlatformer/LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/LevelLoader.cpp) per costruzione del mondo e degli oggetti.
+- [`CustomPlatformer/LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/LevelLoader.cpp) per costruzione della scena e degli oggetti.
 - [`core/GameScene.cpp`](https://github.com/abria/agpunicas/blob/main/core/GameScene.cpp) e [`core/Object.cpp`](https://github.com/abria/agpunicas/blob/main/core/Object.cpp) per i punti di estensione.
 
 Per gli strumenti opzionali, prosegui con [Editor dei livelli](Core-Editor) e [Post-processing e shader](Core-Shader).
