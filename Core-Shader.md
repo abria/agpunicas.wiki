@@ -1,8 +1,8 @@
 # Shader e post-processing
 
-Il core puo applicare un effetto all'intero frame dopo avere disegnato tutte le scene. `Game` mette a disposizione tre modalita di finestra:
+Il core può applicare un effetto all'intero frame dopo avere disegnato tutte le scene. `Game` mette a disposizione tre modalità di finestra:
 
-| Modalita | Classe | Uso |
+| Modalità | Classe | Uso |
 | --- | --- | --- |
 | Normale | `Window` | Rendering SDL senza post-processing |
 | CPU | `CPUShaderWindow` | Effetti semplici calcolati dal processore |
@@ -10,7 +10,7 @@ Il core puo applicare un effetto all'intero frame dopo avere disegnato tutte le 
 
 ## CPUShaderWindow
 
-Quando e attivo uno shader CPU, il rendering segue questi passaggi:
+Quando è attivo uno shader CPU, il rendering segue questi passaggi:
 
 1. tutte le scene vengono disegnate su una texture;
 2. SDL legge i pixel dalla GPU alla memoria principale;
@@ -36,7 +36,7 @@ window->setShader(effect);
 window->setShader(nullptr);
 ```
 
-Quando non e impostata alcuna funzione, `CPUShaderWindow` usa direttamente il normale percorso di `Window` ed evita copie inutili.
+Quando non è impostata alcuna funzione, `CPUShaderWindow` usa direttamente il normale percorso di `Window` ed evita copie inutili.
 
 ## Costo della CPU
 
@@ -48,13 +48,13 @@ Sono indicati per effetti didattici o transitori, come una maschera circolare du
 
 `GPUShaderWindow` evita la lettura del frame da parte della CPU. Il risultato delle scene viene usato come texture da uno shader OpenGL, disegnato su un quadrilatero che copre la finestra.
 
-Questa modalita e piu adatta a effetti continui o ad alta risoluzione, ma richiede che il progetto sia compilato con `WITH_SHADERS` e che siano disponibili OpenGL e GLEW.
+Questa modalità è più adatta a effetti continui o ad alta risoluzione, ma richiede che il progetto sia compilato con `WITH_SHADERS` e che siano disponibili OpenGL e GLEW.
 
 ## Confronto
 
 | Aspetto | CPU | GPU |
 | --- | --- | --- |
-| Semplicita del codice | Maggiore | Minore |
+| Semplicità del codice | Maggiore | Minore |
 | Trasferimento del frame | GPU -> CPU -> GPU | Resta sulla GPU |
 | Prestazioni ad alta risoluzione | Limitate | Generalmente migliori |
 | Dipendenze aggiuntive | Nessuna oltre SDL | OpenGL e GLEW |
