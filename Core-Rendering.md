@@ -6,7 +6,7 @@ Il rendering attraversa quattro livelli distinti:
 Window -> Scene -> View -> RenderableObject -> Sprite
 ```
 
-Separarli evita che coordinate del mondo, coordinate dello schermo e contenuto delle texture vengano confusi.
+Separarli evita che coordinate della scena, coordinate dello schermo e contenuto delle texture vengano confusi.
 
 ## Tre spazi di coordinate
 
@@ -45,24 +45,24 @@ Da questi dati calcola:
 - correzione dell'aspect ratio;
 - area di clipping.
 
-`mapFromScene()` è usato per disegnare; `mapToScene()` serve per trasformare mouse e input grafici nel sistema del mondo.
+`mapFromScene()` è usato per disegnare; `mapToScene()` serve per trasformare mouse e input grafici nel sistema della scena.
 
-Il view rect è la **camera nel mondo**: spostarlo cambia la zona osservata, non la posizione degli oggetti. Il viewport è la **zona della finestra** in cui la camera disegna; valori normalizzati come `(0, 0, 1, 1)` indicano tutta la superficie. `View::updateViewport()` converte il viewport in pixel, applica l'eventuale aspect ratio fisso e costruisce le due trasformazioni. Se `RectF::yUp` è attivo, la trasformazione inverte verticalmente l'asse Y rispetto alle coordinate dello schermo SDL.
+Il view rect è la **camera nella scena**: spostarlo cambia la zona osservata, non la posizione degli oggetti. Il viewport è la **zona della finestra** in cui la camera disegna; valori normalizzati come `(0, 0, 1, 1)` indicano tutta la superficie. `View::updateViewport()` converte il viewport in pixel, applica l'eventuale aspect ratio fisso e costruisce le due trasformazioni. Se `RectF::yUp` è attivo, la trasformazione inverte verticalmente l'asse Y rispetto alle coordinate dello schermo SDL.
 
 ```text
-punto nel mondo --mapFromScene()--> punto nel renderer
-punto del mouse --mapToScene()--> punto nel mondo
+punto nella scena --mapFromScene()--> punto nel renderer
+punto del mouse --mapToScene()--> punto nella scena
 ```
 
 Con `setViewport()` puoi dedicare una porzione della finestra a una vista; con `setClipRect()` puoi restringere ulteriormente il disegno. Se l'aspect ratio fissato non coincide con quello della finestra, la `View` centra un'area che conserva le proporzioni invece di deformarla.
 
 ### Culling
 
-Prima di disegnare, `View::render()` chiede alla scena soltanto gli oggetti che intersecano il view rect. Con il quadtree attivo questa selezione evita una scansione completa del mondo.
+Prima di disegnare, `View::render()` chiede alla scena soltanto gli oggetti che intersecano il view rect. Con il quadtree attivo questa selezione evita una scansione completa degli oggetti.
 
 La `View` ordina i candidati per `layer`, prova a convertirli in `RenderableObject` e chiama `draw()` soltanto su quelli renderizzabili. La selezione spaziale usa il rettangolo dell'oggetto: se l'immagine disegnata sporge dal suo rettangolo logico (`fit = false`), considera il possibile effetto sul culling vicino ai bordi della camera.
 
-## `RenderableObject`: presenza visiva nel mondo
+## `RenderableObject`: presenza visiva nella scena
 
 `RenderableObject` estende `Object` con:
 
