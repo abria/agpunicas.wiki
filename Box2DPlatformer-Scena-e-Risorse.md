@@ -1,6 +1,6 @@
 # Box2DPlatformer: scena e risorse
 
-Questa pagina segue il percorso dall'avvio alla prima immagine sullo schermo. Le classi `Game`, `GameScene`, `View` e `UIScene` provengono dal [core](Core); il progetto le specializza e compone un livello con corpi Box2D. Per la simulazione vera e propria passa a [Corpi e contatti](Box2DPlatformer-Corpi-e-Contatti).
+Questa pagina segue il percorso dall'avvio alla prima immagine sullo schermo. Le classi `Game`, `GameScene`, `View` e `UIScene` provengono dal [core](Core); il progetto le specializza e compone un livello con body Box2D. Per la simulazione vera e propria passa a [World, body e contatti](Box2DPlatformer-Corpi-e-Contatti).
 
 ## Avvio e stack delle scene
 
@@ -10,11 +10,11 @@ Questa pagina segue il percorso dall'avvio alla prima immagine sullo schermo. Le
 ComplexPlatformerGameScene("level0") -> HUD -> Menu iniziale
 ```
 
-Il menu è una `UIScene` bloccante: intercetta input e aggiornamenti finché `New Game` ne richiede la rimozione con `popSceneLater()`. L'HUD resta separato dal mondo e usa una sua vista a rapporto d'aspetto fissato. Mostra punteggio, FPS e tempo; il tempo cala in `HUD::update()` quando l'HUD è attivo. Il menu di pausa viene aggiunto sopra le altre scene con Invio o Esc e chiuso da `Resume`.
+Il menu è una `UIScene` bloccante: intercetta input e aggiornamenti finché `New Game` ne richiede la rimozione con `popSceneLater()`. L'HUD resta separato dalla scena di gioco e usa una sua vista a rapporto d'aspetto fissato. Mostra punteggio, FPS e tempo; il tempo cala in `HUD::update()` quando l'HUD è attivo. Il menu di pausa viene aggiunto sopra le altre scene con Invio o Esc e chiuso da `Resume`.
 
 ## Come nasce `level0`
 
-`LevelLoader::load("level0")` crea una `ComplexPlatformerGameScene` di `96 x 13` unità, con `32 x 32` pixel per unità e passo fisico `_dt = 1/100 s`. Non legge una mappa da disco: tutte le entità del livello sono istanziate qui. L'ordine di costruzione è utile per orientarsi:
+`LevelLoader::load("level0")` crea una `ComplexPlatformerGameScene` di `96 x 13` unità, con `32 x 32` pixel per unità e timestep `_dt = 1/100 s`. Non legge una mappa da disco: tutte le entità del livello sono istanziate qui. L'ordine di costruzione è utile per orientarsi:
 
 1. Un'immagine del terreno come `RenderableObject` decorativo.
 2. Una sequenza di segmenti `Terrain` che costituisce il suolo fisico, comprese le pendenze.
@@ -26,13 +26,13 @@ Le righe che creano una `Box` e uno `Slime` iniziali sono commentate. In gioco p
 
 ## Coordinate, vista e camera
 
-La scena costruisce un mondo Box2D con gravità `{0, -24}` e configura la `View` iniziale come rettangolo di `24 x 13` unità con `yUp = true`. Qui il verso positivo di Y va verso l'alto, diversamente dai pixel della finestra: salto e gravità seguono questa convenzione. `View::mapToScene()` converte le coordinate del mouse in quelle del mondo prima di creare oggetti.
+La scena costruisce un Box2D world con gravità `{0, -24}` e configura la `View` iniziale come rettangolo di `24 x 13` unità con `yUp = true`. Qui il verso positivo di Y va verso l'alto, diversamente dai pixel della finestra: salto e gravità seguono questa convenzione. `View::mapToScene()` converte le coordinate del mouse in quelle della scena prima di creare oggetti.
 
-`updateCamera()` porta la camera verso destra quando il giocatore supera la zona intorno a X = 11 rispetto alla vista, ma non la riporta automaticamente a sinistra. Se è attiva la modalità camera manuale, la scena delega al comportamento della classe base. Gli `OverlayScene` sono livelli visivi separati: alcuni usano fattori di parallasse e ripetizione dell'immagine; non sono corpi Box2D.
+`updateCamera()` porta la camera verso destra quando il giocatore supera la zona intorno a X = 11 rispetto alla vista, ma non la riporta automaticamente a sinistra. Se è attiva la modalità camera manuale, la scena delega al comportamento della classe base. Gli `OverlayScene` sono layer visivi separati: alcuni usano fattori di parallax e ripetizione dell'immagine; non sono body Box2D.
 
 ## Input e interfaccia
 
-`updateControls()` legge continuamente la tastiera: frecce sinistra/destra impostano la direzione, `Z` lo stato di corsa. `event()` gestisce pressioni singole: Spazio per saltare, `D` per lo scatto, `F` per sparare, Invio/Esc per il menu di pausa. Clic sinistro crea una `Box`, clic destro uno `Slime`, nel punto convertito dalla vista. I controlli generici della `GameScene`, come la visualizzazione dei collider, restano nel core.
+`updateControls()` legge continuamente la tastiera: frecce sinistra/destra impostano la direzione, `Z` lo stato di corsa. `event()` gestisce pressioni singole: Spazio per saltare, `D` per il dash, `F` per sparare, Invio/Esc per il menu di pausa. Clic sinistro crea una `Box`, clic destro uno `Slime`, nel punto convertito dalla vista. I controlli generici della `GameScene`, come la visualizzazione dei collider, restano nel core.
 
 La voce `Options` del menu comprende un interruttore VSYNC che legge e cambia l'impostazione del renderer SDL. Le altre voci dimostrative (`Load`, `Select`, alcune opzioni) stampano soltanto un messaggio: non caricano un salvataggio.
 
@@ -49,4 +49,4 @@ Il `CMakeLists.txt` collega SDL3, SDL3_image, SDL3_mixer, core e Box2D 3; dopo l
 - [`SpriteFactory.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/SpriteFactory.cpp), [`HUD.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/HUD.cpp) e [`Menu.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/Menu.cpp)
 - [`CMakeLists.txt`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/CMakeLists.txt)
 
-Prosegui con [Corpi e contatti](Box2DPlatformer-Corpi-e-Contatti).
+Prosegui con [World, body e contatti](Box2DPlatformer-Corpi-e-Contatti).
