@@ -4,22 +4,56 @@ Questo esempio conserva la struttura del [core](Core), ma affida la simulazione 
 
 ![Schermata di Box2DPlatformer](https://raw.githubusercontent.com/abria/agpunicas/main/demo_Box2DPlatformer.png)
 
-## Orientamento
+## Mappa del progetto
+
+```mermaid
+flowchart TD
+    Game[Game del core] --> CPG[ComplexPlatformerGame]
+    GameScene[GameScene del core] --> CPGS[ComplexPlatformerGameScene]
+    Renderable[RenderableObject del core] --> Rigid[RigidObject]
+    Rigid --> Dynamic[DynamicObject]
+    Rigid --> Static[StaticObject]
+    Rigid --> Kinematic[KinematicObject]
+    Rigid --> Trigger
+    Dynamic --> Player
+    Dynamic --> Box
+    Dynamic --> Enemy
+    Enemy --> Slime
+    Dynamic --> Fire
+    Static --> Terrain
+    Kinematic --> Gear
+```
 
 | Modulo | Ruolo |
 | --- | --- |
-| `ComplexPlatformerGameScene` | Crea il mondo Box2D, esegue `b2World_Step()` a passo fisso e traduce gli eventi di contatto in chiamate di gioco. |
-| `RigidObject` | Collega un oggetto renderizzabile del core a un corpo e alle forme Box2D. |
-| `Player`, `Box`, `Slime` | Esempi di entità con comportamento specifico. |
-| `LevelLoader`, `SpriteFactory` | Costruzione della scena e caricamento delle immagini. |
+| `ComplexPlatformerGame`, `LevelLoader` | Inizializzano lo stack e costruiscono il livello. |
+| `ComplexPlatformerGameScene` | Crea il mondo Box2D, esegue `b2World_Step()` a passo fisso, legge i contatti e gestisce input e camera. |
+| `RigidObject`, `DynamicObject`, `StaticObject`, `KinematicObject` | Collegano oggetti visibili, corpi e forme Box2D alle regole di gioco. |
+| `Player`, `Terrain`, `Gear`, `Box`, `Slime`, `Fire`, `Trigger` | Definiscono movimento, superfici, ostacoli e interazioni. |
+| `SpriteFactory`, `HUD`, `Menu` | Gestiscono texture, animazioni e interfaccia. |
 
-`ComplexPlatformerGameScene::updateWorld()` sostituisce l'aggiornamento fisico generico di `GameScene`: per ogni passo `_dt` avanza Box2D e legge gli eventi di inizio/fine contatto. La classe conserva comunque input, camera e rendering del core. Nella `View` l'asse Y del mondo è orientato verso l'alto (`yUp`), coerentemente con l'impostazione del livello.
+`ComplexPlatformerGameScene::updateWorld()` sostituisce l'aggiornamento fisico generico di `GameScene`: per ogni passo `_dt` avanza Box2D e legge gli eventi di inizio/fine contatto. La classe conserva comunque input, camera e rendering del core. Nella `View` l'asse Y del mondo è orientato verso l'alto (`yUp`), coerentemente con la gravità negativa e il salto positivo. Il progetto usa gli **ID** di mondo, corpo e forma dell'API Box2D 3, non le vecchie classi C++ di Box2D 2.
 
-## Percorso di lettura
+## Dal `main()` al livello
 
-1. [Architettura del core](Core-Architettura) e [scene e oggetti](Core-Scene-e-Oggetti).
-2. [`ComplexPlatformerGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/ComplexPlatformerGameScene.cpp): creazione e avanzamento del mondo.
-3. [`RigidObject.h`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/RigidObject.h) e [`RigidObject.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/RigidObject.cpp): ponte tra Box2D e core.
-4. [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/LevelLoader.cpp): composizione del livello.
+1. `main()` registra `ComplexPlatformerGame` come istanza di `Game` e inizializza `SpriteFactory`, `LevelLoader` e `Audio`.
+2. `ComplexPlatformerGame::init()` aggiunge nell'ordine `level0`, HUD e menu iniziale. Il menu è bloccante; `New Game` lo chiude.
+3. `LevelLoader` istanzia scena, terreno, ingranaggi, giocatore e overlay. Il livello è costruito nel codice.
+4. Durante il gioco, `GameScene` gestisce il ciclo delle scene; `ComplexPlatformerGameScene` avanza Box2D e distribuisce i suoi eventi; `RigidObject` sincronizza la trasformazione del corpo con il disegno.
 
-Le pagine di dettaglio di questo esempio verranno sviluppate nella prossima tranche.
+La distinzione essenziale è questa: **Box2D decide moto e contatti fisici**, mentre gli oggetti del progetto decidono cosa quei contatti significano per il gameplay. `RigidObject::collision()` è il punto di raccordo, non un secondo solver.
+
+## Percorso consigliato
+
+1. [Scena e risorse](Box2DPlatformer-Scena-e-Risorse): avvio, livello, stack, camera, input e asset.
+2. [Corpi e contatti](Box2DPlatformer-Corpi-e-Contatti): timestep, ID Box2D 3, forme, filtri, notifiche e sensori.
+3. [Entità e gameplay](Box2DPlatformer-Entita-e-Gameplay): giocatore, pendenze, ingranaggi, proiettili e nemici.
+
+Parti da [architettura del core](Core-Architettura) e [scene e oggetti](Core-Scene-e-Oggetti) se non conosci ancora il framework. Il confronto con [CustomPlatformer](CustomPlatformer) mostra quali responsabilità vengono delegate al motore fisico.
+
+## Sorgenti iniziali
+
+- [`main.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/main.cpp)
+- [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/LevelLoader.cpp)
+- [`ComplexPlatformerGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/ComplexPlatformerGameScene.cpp)
+- [`RigidObject.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/RigidObject.cpp)
