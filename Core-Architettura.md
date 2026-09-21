@@ -9,7 +9,7 @@
 | `Game` | Conserva la pila di scene, misura il tempo, distribuisce eventi e governa il ciclo. |
 | `Window` | Possiede `SDL_Window` e `SDL_Renderer`, pulisce e presenta il frame. |
 | `Scene` | Organizza oggetti, aggiornamento, query e rendering della propria area. |
-| `GameScene` | Aggiunge simulazione a passo fisso, camera, overlay e indice spaziale. |
+| `GameScene` | Aggiunge simulazione con semi-fixed timestep, camera, overlay e indice spaziale. |
 | `UIScene` | Aggiorna l'interfaccia con il tempo effettivo del frame. |
 
 ## Avvio
@@ -67,11 +67,11 @@ Gli eventi di finestra vengono distribuiti a tutte le scene, perché un ridimens
 
 ## Due modelli temporali
 
-`GameScene` usa un **timestep semi-fisso**. Accumula il tempo reale e aggiorna gli oggetti con passi costanti `_dt`; questo rende più stabile la simulazione del mondo.
+`GameScene` usa un **semi-fixed timestep**. Accumula il tempo reale e aggiorna gli oggetti con passi costanti `_dt`; questo rende più stabile la simulazione.
 
 `UIScene` usa invece il tempo reale del frame. Per menu, cursori e HUD è spesso preferibile una risposta immediata senza simulazione fisica.
 
-Per esempio, se `_dt` vale `0,01 s` e un frame dura `0,025 s`, il mondo esegue due update da `0,01 s` e conserva `0,005 s` nell'accumulatore. `GameScene::updateControls()` e `updateCamera()` ricevono invece il delta del frame; `updateWorld()` usa l'accumulatore. Il codice non impone un massimo di passi di recupero: un frame molto lungo può produrre molti update consecutivi.
+Per esempio, se `_dt` vale `0,01 s` e un frame dura `0,025 s`, la simulazione esegue due update da `0,01 s` e conserva `0,005 s` nell'accumulatore. `GameScene::updateControls()` e `updateCamera()` ricevono invece il delta del frame; `updateWorld()` usa l'accumulatore. Il codice non impone un massimo di passi di recupero: un frame molto lungo può produrre molti update consecutivi.
 
 `Game` moltiplica il delta per un fattore di scala temporale prima di consegnarlo alle scene. I tasti `Ctrl+Shift+Su/Giù` cambiano quel fattore; non cambiano `_dt` e non sono un controllo dell'FPS. `currentFPS()` riporta la misura aggiornata periodicamente dal contatore dei frame.
 
