@@ -6,12 +6,14 @@
 
 - [Panoramica](Core)
 - [Architettura e game loop](Core-Architettura)
+- [Input ed eventi](Core-Input-e-Eventi)
 - [Scene e oggetti](Core-Scene-e-Oggetti)
-- [Rendering e camera](Core-Rendering)
+- [Rendering e coordinate](Core-Rendering)
 - [Sprite e testo](Core-Sprite-e-Testo)
 - [UI e overlay](Core-UI-e-Overlay)
 - [Quadtree](Core-Quadtree)
-- [Servizi](Core-Servizi)
+- [Servizi e asset](Core-Servizi)
+- [Estendere il core](Core-Estendere-il-Core)
 - [Editor dei livelli](Core-Editor)
 - [Shader](Core-Shader)
 
