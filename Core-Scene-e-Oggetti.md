@@ -1,6 +1,6 @@
 # Scene, oggetti e scheduling
 
-`Scene` e `Object` formano il modello base del mondo. Una scena possiede gli oggetti; ogni oggetto conosce la scena alla quale appartiene.
+`Scene` e `Object` formano il modello base della scena di gioco. Una scena possiede gli oggetti; ogni oggetto conosce la scena alla quale appartiene.
 
 Un punto essenziale: **scena, oggetto e disegno sono livelli diversi**. `Scene` contiene e interroga; `Object` ha posizione e comportamento; soltanto `RenderableObject` aggiunge dati grafici. Una query può quindi restituire anche oggetti che non sono disegnati.
 
@@ -33,9 +33,9 @@ L'aggiunta e la rimozione sono differite per evitare di invalidare il vettore de
 
 ### `GameScene`
 
-Rappresenta il mondo di gioco. Aggiunge:
+Rappresenta la scena di gioco. Aggiunge:
 
-- timestep semi-fisso;
+- semi-fixed timestep;
 - riferimento al player;
 - camera manuale o agganciata al player;
 - scene di sfondo e primo piano;
@@ -43,9 +43,9 @@ Rappresenta il mondo di gioco. Aggiunge:
 - eliminazione opzionale degli oggetti fuori scena;
 - accesso all'editor del livello.
 
-Una sottoclasse normalmente implementa `updateControls()` e specializza il comportamento della camera o del mondo.
+Una sottoclasse normalmente implementa `updateControls()` e specializza il comportamento della camera o di `updateWorld()`.
 
-L'ordine di `GameScene::update()` è: manutenzione della scena, overlay, controlli, mondo, camera. Il mondo usa un accumulatore: ogni volta che supera `_dt`, `updateWorld()` esegue un passo sugli oggetti non `freezed`. Controlli e camera usano invece il delta ricevuto da `Game` per il frame corrente. La gestione della fisica e delle collisioni precise è lasciata alle classi del progetto.
+L'ordine di `GameScene::update()` è: manutenzione della scena, overlay, controlli, simulazione (`updateWorld()`), camera. La simulazione usa un accumulatore: ogni volta che supera `_dt`, `updateWorld()` esegue un passo sugli oggetti non `freezed`. Controlli e camera usano invece il delta ricevuto da `Game` per il frame corrente. La gestione della fisica e della narrow phase è lasciata alle classi del progetto.
 
 ### `UIScene`
 
@@ -117,7 +117,7 @@ Le sottoclassi di `Object` possono ridefinire i test per usare collider più pre
 
 `objects(rect)` restituisce candidati che intersecano superficialmente l'area; con il quadtree acceso la ricerca passa all'indice spaziale. `objects(point)` usa poi `contains()` per verificare i candidati. `raycast(line)` interroga prima il rettangolo che racchiude il segmento, chiama `intersectsLine()` sui candidati e ordina i risultati per parametro di impatto `tNear`. `raycastNearest()` prende il primo risultato ordinato. `isEmpty(rect)` nella `Scene` base verifica gli oggetti presenti; una sottoclasse può restringere la definizione di «occupato», come fa `RPGGameScene` per gli oggetti statici.
 
-Se vuoi aggiungere un nuovo tipo di collider, distingue sempre **ricerca dei candidati** e **test preciso**. La prima evita di esaminare tutto il mondo; il secondo applica la geometria reale del tuo gioco.
+Se vuoi aggiungere un nuovo tipo di collider, distingui sempre **broad phase** e **narrow phase**: la prima seleziona i candidati senza esaminare ogni coppia di oggetti, la seconda esegue il test geometrico preciso.
 
 ## Sorgenti di riferimento
 
