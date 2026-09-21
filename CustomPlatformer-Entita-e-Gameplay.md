@@ -28,7 +28,7 @@ L'attacco non avvia un thread: `Mario` registra uno scheduler `"attack_off"` per
 
 ## Morte e interfaccia
 
-`Mario::die()` disabilita le sue collisioni, ferma la musica, riproduce il suono e chiama `PlatformerGame::freeze(true)`, che congela gli oggetti del mondo tranne il player. Due azioni programmate gestiscono l'animazione di morte e poi chiedono `gameover()`. Questa funzione inserisce nello stack una `UIScene` con l'immagine di game over e riproduce la musica. È un esempio di collaborazione tra oggetto, servizio audio e gestione globale delle scene.
+`Mario::die()` disabilita le sue collisioni, ferma la musica, riproduce il suono e chiama `PlatformerGame::freeze(true)`, che congela gli oggetti della scena di gioco tranne il player. Due azioni programmate gestiscono l'animazione di morte e poi chiedono `gameover()`. Questa funzione inserisce nello stack una `UIScene` con l'immagine di game over e riproduce la musica. È un esempio di collaborazione tra oggetto, servizio audio e gestione globale delle scene.
 
 L'HUD e i menu sono descritti in [Scena e risorse](CustomPlatformer-Scena-e-Risorse). Per seguire una modifica nel debugger, parti da `PlatformerGameScene::updateControls()` per l'input, passa a `Mario::update()` per lo stato e termina in `CollidableObject::collision()` e nei metodi `collision()` delle entità per gli effetti sul gameplay.
 
