@@ -1,6 +1,6 @@
 # Sprite, animazioni e testo
 
-Uno `Sprite` non è un oggetto del mondo. È una strategia di disegno associata a un `RenderableObject`: conosce la texture e la porzione da campionare, mentre l'oggetto fornisce posizione, dimensione, layer e stato.
+Uno `Sprite` non è un oggetto della scena. È una strategia di disegno associata a un `RenderableObject`: conosce la texture e la porzione da campionare, mentre l'oggetto fornisce posizione, dimensione, layer e stato.
 
 Il flusso è: `GameScene` aggiorna l'oggetto, `RenderableObject::update()` aggiorna lo sprite; durante il disegno `View` seleziona l'oggetto, `RenderableObject::draw()` chiama `Sprite::render()`. La grafica può quindi cambiare nel tempo senza spostare l'oggetto, oppure viceversa.
 
@@ -38,12 +38,12 @@ Riceve:
 
 - un vettore di rettangoli, uno per frame;
 - il frame rate dell'animazione;
-- un eventuale vettore di ricampionamento per cambiare ordine o ripetere frame;
+- un eventuale vettore `resampling` per cambiare ordine o ripetere frame;
 - il numero di loop.
 
 `update(dt)` avanza un indice frazionario. La classe può essere messa in pausa, resettata, portata a un frame specifico e interrogata per sapere se l'animazione è terminata.
 
-La sequenza può essere ricampionata con indici come `{0, 0, 1, 2, 2}` per trattenere alcuni frame o cambiarne l'ordine. Il numero `loops` indica quante traversate della sequenza sono disponibili: con `1` l'animazione si ferma sull'ultimo frame e `ended()` diventa vero; il valore predefinito è molto alto per le animazioni ripetute. `reset()` riporta indice e contatore dei loop ai valori iniziali; `setPaused()` ferma o riprende l'avanzamento.
+Il parametro `resampling` può usare indici come `{0, 0, 1, 2, 2}` per trattenere alcuni frame o cambiarne l'ordine. Il numero `loops` indica quante traversate della sequenza sono disponibili: con `1` l'animazione si ferma sull'ultimo frame e `ended()` diventa vero; il valore predefinito è molto alto per le animazioni ripetute. `reset()` riporta indice e contatore dei loop ai valori iniziali; `setPaused()` ferma o riprende l'avanzamento.
 
 L'FPS dell'animazione è indipendente dagli FPS del gioco: è `dt` a mantenere corretta la velocità.
 
