@@ -1,27 +1,21 @@
-## [Core](https://github.com/abria/agpunicas/wiki/Core)
-* [Scene/View Framework](https://github.com/abria/agpunicas/wiki/SceneViewFramework)
-  *  [Game](https://github.com/abria/agpunicas/wiki/Game)
-  *  [Scene](https://github.com/abria/agpunicas/wiki/Scene)
-  *  [View](https://github.com/abria/agpunicas/wiki/View)
-  *  [Window](https://github.com/abria/agpunicas/wiki/Window)
-  *  [Object](https://github.com/abria/agpunicas/wiki/Object)
-* [Graphics Framework](https://github.com/abria/agpunicas/wiki/Graphics)
-  *  [RenderableObject](https://github.com/abria/agpunicas/wiki/RenderableObjectFramework)
-  *  [OverlayScene](https://github.com/abria/agpunicas/wiki/OverlayScene)
-  *  [Clipper](https://github.com/abria/agpunicas/wiki/Clipper)
-  *  [EditorObject](https://github.com/abria/agpunicas/wiki/EditorObject)
-* [Sprite Framework](https://github.com/abria/agpunicas/wiki/SpriteFramework)
-  *  [Sprite](https://github.com/abria/agpunicas/wiki/Sprite)
-  *  [AnimatedSprite](https://github.com/abria/agpunicas/wiki/AnimatedSprite)
-  *  [TiledSprite](https://github.com/abria/agpunicas/wiki/TiledSprite)
-  *  [TextSprite](https://github.com/abria/agpunicas/wiki/TextSprite)
-* [UI Framework](https://github.com/abria/agpunicas/wiki/UIFramework)
-  *  [UIScene](https://github.com/abria/agpunicas/wiki/UIScene)
-  *  [EditorScene](https://github.com/abria/agpunicas/wiki/EditorScene)
-  *  [EditorUI](https://github.com/abria/agpunicas/wiki/EditorUI)
-* [Audio Framework](https://github.com/abria/agpunicas/wiki/AudioFramework)
-  *  [Audio](https://github.com/abria/agpunicas/wiki/Audio)
+# agpunicas
 
+- [Home](Home)
 
-## [Proto-SimplePlatformer](https://github.com/abria/agpunicas/wiki/Proto-SimplePlatformer)
-*  [Physics](https://github.com/abria/agpunicas/wiki/Physics)
+## Core
+
+- [Panoramica](Core)
+- [Architettura e game loop](Core-Architettura)
+- [Scene e oggetti](Core-Scene-e-Oggetti)
+- [Rendering e camera](Core-Rendering)
+- [Sprite e testo](Core-Sprite-e-Testo)
+- [UI e overlay](Core-UI-e-Overlay)
+- [Quadtree](Core-Quadtree)
+- [Servizi](Core-Servizi)
+- [Editor dei livelli](Core-Editor)
+- [Shader](Core-Shader)
+
+## Progetto
+
+- [Repository GitHub](https://github.com/abria/agpunicas)
+- [Codice del core](https://github.com/abria/agpunicas/tree/main/core)
