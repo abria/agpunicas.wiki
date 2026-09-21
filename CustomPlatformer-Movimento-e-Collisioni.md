@@ -1,6 +1,6 @@
 # CustomPlatformer: movimento e collisioni
 
-Il motore fisico di questo esempio vive nel progetto, non nel core. `GameScene` fornisce il passo di simulazione e il contenitore degli oggetti; `MovableObject` integra velocità e posizione, mentre `CollidableObject` cerca contatti e modifica la risposta. Non c'è un mondo Box2D né un solver esterno.
+Il motore fisico di questo esempio vive nel progetto, non nel core. `GameScene` fornisce il timestep e il contenitore degli oggetti; `MovableObject` integra velocità e posizione, mentre `CollidableObject` gestisce collision detection e collision response. Non c'è un Box2D world né un solver esterno.
 
 ## Gerarchia e ruoli
 
@@ -14,7 +14,7 @@ Object -> RenderableObject -> MovableObject -> CollidableObject
 | Classe | Aggiornamento e collisioni |
 | --- | --- |
 | `MovableObject` | Applica gravità e accelerazione orizzontale, frena e aggiorna la posizione; non gestisce contatti. |
-| `CollidableObject` | Conserva un collider AABB e implementa rilevamento, risposta e notifiche. |
+| `CollidableObject` | Conserva un collider AABB e implementa collision detection, collision response e notifiche. |
 | `DynamicObject` | Corpo mosso dalla simulazione; può compenetrarsi con altri dinamici per consentire interazioni logiche. |
 | `StaticObject` | Non integra moto né cerca attivamente contatti nel proprio `update()`; è rilevato dagli altri. |
 | `KinematicObject` | Si muove secondo una regola propria e trasferisce lo spostamento agli oggetti dinamici che lo toccano. |
@@ -39,9 +39,9 @@ Mario::update()
 
 ## Collider e ricerca dei candidati
 
-`_collider` è un `RectF` **locale all'oggetto**, inizialmente grande quanto `rect()`. `sceneCollider()` lo trasla con `rect().pos` per i test nel mondo. Mario restringe il proprio collider rispetto all'immagine; la spada ne modifica la forma durante l'animazione. Il rettangolo visivo e quello delle collisioni non devono quindi coincidere.
+`_collider` è un `RectF` **locale all'oggetto**, inizialmente grande quanto `rect()`. `sceneCollider()` lo trasla con `rect().pos` per i test nella scena. Mario restringe il proprio collider rispetto all'immagine; la spada ne modifica la forma durante l'animazione. Il rettangolo visivo e quello delle collisioni non devono quindi coincidere.
 
-Prima del test preciso, `CollidableObject` chiama `Scene::objects(rect)` per trovare candidati. Nel progetto `_useQuadtree` non viene attivato: questa query scandisce gli oggetti della scena e usa l'intersezione dei rettangoli di ingombro. `collidableWith(other)` decide poi se due tipi debbano interagire; `collidable()` permette di disabilitare temporaneamente un corpo. Il tasto `C` mostra i collider, mentre `R` mostra i rettangoli degli oggetti attraverso i comandi di `GameScene`.
+La **broad phase** di `CollidableObject` chiama `Scene::objects(rect)` per trovare candidati. Nel progetto `_useQuadtree` non viene attivato: questa query scandisce gli oggetti della scena e usa l'intersezione dei rettangoli di ingombro. La **narrow phase** esegue poi il test di collisione; `collidableWith(other)` decide se due tipi debbano interagire e `collidable()` permette di disabilitare temporaneamente un collider. Il tasto `C` mostra i collider, mentre `R` mostra i rettangoli degli oggetti attraverso i comandi di `GameScene`.
 
 ## Modalità predefinita: CCD
 
@@ -53,11 +53,11 @@ posizione iniziale -> posizione prevista -> area spazzata
                                   -> nuova velocità -> posizione finale
 ```
 
-Questa è la fase di rilevamento continuo che riduce il passaggio attraverso ostacoli sottili quando un oggetto si muove rapidamente. Un corpo `compenetrable` produce l'interazione logica senza la correzione fisica della velocità; il progetto mantiene separatamente i contatti compenetrabili per rilevarne la fine.
+Questa **continuous collision detection (CCD)** riduce il passaggio attraverso ostacoli sottili quando un oggetto si muove rapidamente. Un oggetto `compenetrable` produce l'interazione logica senza la correzione fisica della velocità; il progetto mantiene separatamente i contatti compenetrabili per rilevarne la fine.
 
 ## Modalità alternativa: AABB
 
-`setCCD(false)` sceglie il percorso discreto: `detectCollisionsAABB()` cerca le intersezioni correnti con `checkCollisionAABB()`, memorizza asse e profondità, quindi `resolveCollisionsAABB()` sposta l'oggetto fuori dalla compenetrazione. La correzione è completa contro statici e cinematici e più morbida contro dinamici. Questo percorso non prevede un tempo d'impatto nel corso del frame: confrontalo con il CCD per capire il compromesso tra i due metodi.
+`setCCD(false)` sceglie la collision detection discreta: `detectCollisionsAABB()` cerca le intersezioni correnti con `checkCollisionAABB()`, memorizza asse e profondità, quindi `resolveCollisionsAABB()` sposta l'oggetto fuori dalla compenetrazione. La correzione è completa contro statici e cinematici e più morbida contro dinamici. Questo percorso non prevede un tempo d'impatto nel corso del frame: confrontalo con il CCD per capire il compromesso tra i due metodi.
 
 `KinematicObject` usa questa modalità per i dinamici appoggiati sopra una piattaforma: nella notifica di contatto disabilita temporaneamente il loro CCD e lo riabilita quando il contatto finisce. È una scelta specifica del progetto, non una regola generale del core.
 
