@@ -1,26 +1,62 @@
 # ActionRPG
 
-Questo esempio usa il [core](Core) per un gioco di ruolo d'azione visto dall'alto. A differenza dei due platform, il progetto definisce collisioni proprie, dialoghi, inventario, portali, nemici con inseguimento e una transizione di scena con shader CPU.
+**ActionRPG** usa il [core](Core) per un gioco di ruolo d'azione con vista dall'alto. Come `CustomPlatformer`, implementa collision detection e collision response nel progetto; a differenza dei platform aggiunge dialoghi, inventario, portali e un nemico che usa pathfinding. È l'esempio migliore per seguire una funzione attraverso geometria, AI, input, UI e rendering.
 
 ![Schermata di ActionRPG](https://raw.githubusercontent.com/abria/agpunicas/main/demo_ActionRPG.png)
 
-## Orientamento
+## Mappa del progetto
+
+```mermaid
+flowchart TD
+    Game[Game del core] --> RPGGame
+    GameScene[GameScene del core] --> RPGGameScene
+    Renderable[RenderableObject del core] --> Movable[MovableObject]
+    Movable --> Collidable[CollidableObject]
+    Collidable --> Dynamic[DynamicObject]
+    Collidable --> Static[StaticObject]
+    Collidable --> Trigger
+    Trigger --> Portal
+    Dynamic --> Link
+    Dynamic --> Enemy
+    Enemy --> Soldier
+    Dynamic --> NPC
+    Dynamic --> Sword
+    Soldier --> Pathfinding
+```
 
 | Modulo | Ruolo |
 | --- | --- |
-| `RPGGame` e `RPGGameScene` | Stack delle scene, comandi, camera, quadtree e transizioni. |
-| `CollidableObject` e derivate | Collider e risposta logica alle collisioni. |
-| `Link`, `Soldier`, `Portal` | Giocatore, nemico e collegamento tra aree. |
-| `Pathfinding` | Griglia di occupazione e ricerca BFS per l'inseguimento. |
-| `HUD`, `DialogBox`, `Menu` | Interfaccia e scene sovrapposte. |
-| `LevelLoader`, `SpriteFactory` | Dati del livello e risorse grafiche. |
+| `RPGGame`, `RPGGameScene` | Stack, input, camera, quadtree e transizioni. |
+| `LevelLoader`, `SpriteFactory` | Mappa costruita nel codice e geometria JSON; texture e sprite. |
+| `MovableObject`, `CollidableObject`, `DynamicObject`, `StaticObject` | Movimento top-down, broad/narrow phase e collision response. |
+| `Soldier`, `Pathfinding` | State machine e ricerca BFS su griglia. |
+| `Link`, `Sword`, `NPC`, `Trigger`, `Portal` | Attacco, interazione e teletrasporto. |
+| `HUD`, `Item`, `DialogBox`, `Menu` | Inventario, dialoghi e scene UI. |
 
-`RPGGameScene` attiva il [quadtree](Core-Quadtree) per le query spaziali. La ricerca BFS appartiene però a `Pathfinding`, non al quadtree: l'indice interviene nelle verifiche di occupazione eseguite dalla scena. Il progetto usa `CPUShaderWindow` per la maschera circolare dei portali; la pagina [shader del core](Core-Shader) descrive il meccanismo generale.
+`RPGGameScene` attiva il [quadtree](Core-Quadtree) per le query spaziali, comprese quelle usate nella collision detection e per l'occupazione delle celle. **Il quadtree non esegue BFS**: `Pathfinding` mantiene una griglia e calcola il prossimo waypoint. Il progetto usa `CPUShaderWindow` per la maschera circolare dei portali; la pagina [shader del core](Core-Shader) descrive quel meccanismo generale.
 
-## Percorso di lettura
+## Dal `main()` al gioco
 
-1. [Architettura del core](Core-Architettura), [quadtree](Core-Quadtree) e [UI](Core-UI-e-Overlay).
-2. [`RPGGame.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGame.cpp) e [`RPGGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGameScene.cpp).
-3. [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/LevelLoader.cpp) e [`Pathfinding.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/Pathfinding.cpp).
+1. `main()` registra `RPGGame`, poi inizializza sprite, loader, audio e font opzionali.
+2. `RPGGame::init()` inserisce `overworld`, HUD e menu iniziale nello stack. Il menu blocca il gioco finché `New Game` non lo rimuove.
+3. `LevelLoader` costruisce la scena `256 x 256`, aggiunge background, NPC, Soldier e Link, poi importa da `EditorScene.json` ostacoli, portali e clipper.
+4. `RPGGameScene` legge i controlli, aggiorna la scena e usa il quadtree; le classi concrete applicano le regole di movimento, collisione e gameplay.
 
-Le pagine di dettaglio di questo esempio verranno sviluppate nella prossima tranche.
+Le zone fuori dal rettangolo nominale della scena, come la casa raggiunta da un portale, restano possibili perché l'auto-eliminazione degli oggetti è disabilitata e la radice del quadtree è più ampia della mappa. La griglia di `Pathfinding`, invece, è allocata sul rettangolo nominale: i due confini non vanno confusi.
+
+## Percorso consigliato
+
+1. [Scena e risorse](ActionRPG-Scena-e-Risorse): avvio, JSON, coordinate, asset e input.
+2. [Movimento e collisioni](ActionRPG-Movimento-e-Collisioni): gerarchia, OBB, SAT, quadtree e collision response.
+3. [Pathfinding e NPC](ActionRPG-Pathfinding-e-NPC): griglia, BFS e state machine del Soldier.
+4. [Link e gameplay](ActionRPG-Link-e-Gameplay): movimento, spada, interazione e limiti dell'esempio.
+5. [UI e portali](ActionRPG-UI-e-Portali): HUD, inventario, dialoghi e teletrasporto.
+
+Per le classi condivise parti da [architettura del core](Core-Architettura), [scene e oggetti](Core-Scene-e-Oggetti) e [quadtree](Core-Quadtree). Il [diagramma completo delle classi](https://github.com/abria/agpunicas/blob/main/classdiagram_ActionRPG.png) affianca la mappa semplificata.
+
+## Sorgenti iniziali
+
+- [`RPGGame.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGame.cpp)
+- [`RPGGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGameScene.cpp)
+- [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/LevelLoader.cpp)
+- [`CollidableObject.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/CollidableObject.cpp)
