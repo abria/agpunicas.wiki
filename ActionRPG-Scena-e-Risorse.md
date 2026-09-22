@@ -1,0 +1,53 @@
+# ActionRPG: scena e risorse
+
+Questa pagina segue la costruzione di `overworld`: chi crea la scena, dove si trovano le geometrie, come arrivano gli asset all'eseguibile e quali input sono gestiti dal progetto. La simulazione dei collider è nella pagina [Movimento e collisioni](ActionRPG-Movimento-e-Collisioni).
+
+## Avvio e stack
+
+`main()` registra un'istanza di `RPGGame`, inizializza `SpriteFactory`, `LevelLoader`, `Audio` e, se abilitato, `Fonts`, poi chiama `init()` e `run()`. `RPGGame` sceglie la modalità `SDL_CPU_SHADERS`, necessaria alla transizione dei portali. `init()` aggiunge nell'ordine:
+
+```text
+LevelLoader::load("overworld") -> HUD -> Menu iniziale
+```
+
+Il menu è una `UIScene` bloccante: il gameplay sotto resta visibile ma non riceve update e input finché `New Game` non rimuove il menu. L'HUD è una seconda scena UI, separata da `RPGGameScene`. Questo ordine nello stack spiega sia la pausa sia l'inventario.
+
+## Dimensioni e contenuti del livello
+
+`LevelLoader::load("overworld")` crea una `RPGGameScene` con rettangolo `256 x 256`, `pixelUnitSize = {16, 16}` e `_dt = 1/100 s`. La `View` iniziale mostra `16 x 14` unità, coerenti con il rapporto `256/224`. Il loader aggiunge due immagini di background, un `NPC` nella casa alle coordinate negative, un `Soldier` con area di patrol e `Link`, che registra con `setPlayer()` prima di importare i portali.
+
+Non tutto il livello proviene dal JSON: personaggi, background e parametri della scena sono costruiti nel C++. Viceversa, l'immagine dell'overworld non è un collider. La geometria di collisione arriva dall'export dell'editor.
+
+## Import di `EditorScene.json`
+
+`LevelLoader::loadJson()` apre `SDL_GetBasePath() + "EditorScene.json"` e legge `categories` e `objects` con `nlohmann::json`. Se il file non viene aperto, il metodo torna senza creare geometrie: il gioco può quindi avviarsi con la sola grafica, ma senza gli ostacoli attesi.
+
+| Dato JSON | Oggetto creato |
+| --- | --- |
+| `rect` o `rotRect` in categoria `Static` o `Bush` | `StaticObject` con collider rettangolare, eventualmente ruotato. |
+| `multiline` | Un `StaticObject` sottile per ciascun segmento valido. |
+| `rect` o `rotRect` in categoria `Portal` | `Portal` senza destinazione immediata. |
+| `rect` o `rotRect` in categoria `Clipper` | `Clipper` del core per limitare il rendering. |
+
+Al termine, il loader raggruppa i portali per `name` e collega soltanto i gruppi di **due**. Se il numero non è due, stampa un avviso. L'editor salva geometria e categorie; è questo loader a tradurle in oggetti e regole di ActionRPG.
+
+La casa è disegnata fuori dal rettangolo nominale `0..256`. `RPGGameScene` imposta `_autoKillWhenOutsideScene = false`; inoltre la radice del quadtree, creata dal core, è più ampia del rettangolo della scena. Perciò gli oggetti della casa possono restare indicizzati e visibili dopo il teletrasporto. Questo non amplia automaticamente la griglia di `Pathfinding`, che usa il rettangolo nominale della scena.
+
+## Input e camera
+
+`updateControls()` legge lo stato continuo delle frecce e passa direzioni X/Y a `Link::move()`. `event()` gestisce `A` per l'attacco, `I` per l'interazione, Invio per l'inventario ed Esc per il menu di pausa. `L` applica temporaneamente un effetto luce tramite `CPUShaderWindow`; è un comando dimostrativo. `GameScene::event()` resta responsabile dei controlli comuni del core, inclusi quelli di debug.
+
+Il mouse e i tasti arrivano come eventi SDL3, ma le coordinate degli oggetti restano in unità della scena. La `View` gestisce la conversione verso pixel e viewport; i dettagli sono in [Rendering e coordinate](Core-Rendering).
+
+## Asset accanto all'eseguibile
+
+`SpriteFactory` legge le texture da `SDL_GetBasePath() + "sprites/..."` e costruisce sprite statici, animazioni e caratteri ricavati dallo spritesheet `fonts.png`. `CMakeLists.txt` copia dopo la build `sprites/`, `assets/sounds/`, `assets/musics/`, `assets/fonts/`, `shaders/` e `EditorScene.json` nella cartella dell'eseguibile. L'avvio da un'altra working directory non dovrebbe cambiare i percorsi: il riferimento è `SDL_GetBasePath()`.
+
+## Sorgenti
+
+- [`main.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/main.cpp) e [`RPGGame.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGame.cpp)
+- [`RPGGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGameScene.cpp) e [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/LevelLoader.cpp)
+- [`SpriteFactory.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/SpriteFactory.cpp) e [`editor/EditorScene.json`](https://github.com/abria/agpunicas/blob/main/ActionRPG/editor/EditorScene.json)
+- [`CMakeLists.txt`](https://github.com/abria/agpunicas/blob/main/ActionRPG/CMakeLists.txt)
+
+Prosegui con [Movimento e collisioni](ActionRPG-Movimento-e-Collisioni).
