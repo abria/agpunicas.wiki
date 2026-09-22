@@ -36,6 +36,11 @@
 ### ActionRPG
 
 - [Panoramica](ActionRPG)
+- [Scena e risorse](ActionRPG-Scena-e-Risorse)
+- [Movimento e collisioni](ActionRPG-Movimento-e-Collisioni)
+- [Pathfinding e NPC](ActionRPG-Pathfinding-e-NPC)
+- [Link e gameplay](ActionRPG-Link-e-Gameplay)
+- [UI e portali](ActionRPG-UI-e-Portali)
 
 ## Progetto
 
