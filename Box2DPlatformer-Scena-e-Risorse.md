@@ -42,6 +42,8 @@ La voce `Options` del menu comprende un interruttore VSYNC che legge e cambia l'
 
 Il `CMakeLists.txt` collega SDL3, SDL3_image, SDL3_mixer, core e Box2D 3; dopo la build copia `sprites/` accanto all'eseguibile e suoni/font in `assets/`. Se il programma parte senza immagini, controlla innanzitutto quella copia e il valore effettivo di `SDL_GetBasePath()`.
 
+Il progetto copia anche gli shader condivisi in `assets/shaders/`: i tasti `1`-`9` e `0` attivano o disattivano i dieci effetti GPU. La pioggia dell'effetto `1`, con lampi pseudo-casuali, è distinta dall'overlay di pioggia della scena. Vedi [Shader e post-processing](Core-Shader).
+
 ## Sorgenti
 
 - [`main.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/main.cpp) e [`ComplexPlatformerGame.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/ComplexPlatformerGame.cpp)
