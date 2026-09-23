@@ -34,9 +34,9 @@ La posizione di arrivo usa il centro del portale di destinazione meno metà dell
 
 ## Maschera circolare e costo
 
-`RPGGame` usa `CPUShaderWindow`. Durante le transizioni, `RPGGameScene::update()` incrementa `_transitionCounter` con il delta del frame, ricalcola in pixel il centro del player con `View::mapFromScene()` e passa a `circleMaskShader()` un `factor` che prima chiude e poi riapre la maschera. Questo update è esterno al loop fisico a `_dt`: la progressione visiva segue il frame corrente. Quando la transizione termina, `setShader(nullptr)` ripristina il percorso normale della finestra.
+`RPGGame` usa `GPUShaderWindow`, che mantiene anche `setShader()` per gli effetti CPU. Durante le transizioni, `RPGGameScene::update()` incrementa `_transitionCounter` con il delta del frame, ricalcola in pixel il centro del player con `View::mapFromScene()` e passa a `circleMaskShader()` un `factor` che prima chiude e poi riapre la maschera. Questo update è esterno al loop fisico a `_dt`: la progressione visiva segue il frame corrente. Quando la transizione termina, `setShader(nullptr)` disattiva la maschera CPU senza rimuovere eventuali shader GPU attivi.
 
-Gli shader CPU leggono e riscrivono i pixel del frame; durante l'effetto il costo cresce con la risoluzione della finestra. Il tasto `L` applica temporaneamente un altro effetto (`lightShader`) per prova. Per il funzionamento del post-processing, senza entrare nel dettaglio dei pixel, vedi [Shader del core](Core-Shader).
+Gli shader CPU leggono e riscrivono i pixel del frame; durante l'effetto il costo cresce con la risoluzione della finestra. Il tasto `L` applica temporaneamente un altro effetto (`lightShader`) per prova. Gli shader GPU delle demo si attivano con `1`-`9` e `0` e possono convivere con queste transizioni. Per il funzionamento del post-processing, senza entrare nel dettaglio dei pixel, vedi [Shader del core](Core-Shader).
 
 ## Sorgenti
 
