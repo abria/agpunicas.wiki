@@ -33,7 +33,7 @@ flowchart TD
 | `Link`, `Sword`, `NPC`, `Trigger`, `Portal` | Attacco, interazione e teletrasporto. |
 | `HUD`, `Item`, `DialogBox`, `Menu` | Inventario, dialoghi e scene UI. |
 
-`RPGGameScene` attiva il [quadtree](Core-Quadtree) per le query spaziali, comprese quelle usate nella collision detection e per l'occupazione delle celle. **Il quadtree non esegue BFS**: `Pathfinding` mantiene una griglia e calcola il prossimo waypoint. Il progetto usa `CPUShaderWindow` per la maschera circolare dei portali; la pagina [shader del core](Core-Shader) descrive quel meccanismo generale.
+`RPGGameScene` attiva il [quadtree](Core-Quadtree) per le query spaziali, comprese quelle usate nella collision detection e per l'occupazione delle celle. **Il quadtree non esegue BFS**: `Pathfinding` mantiene una griglia e calcola il prossimo waypoint. Il progetto usa `GPUShaderWindow` per gli shader condivisi e per la maschera circolare CPU dei portali; la pagina [shader del core](Core-Shader) descrive entrambi i percorsi.
 
 ## Dal `main()` al gioco
 
