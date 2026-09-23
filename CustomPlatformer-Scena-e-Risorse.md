@@ -36,6 +36,8 @@ Un oggetto conserva un puntatore allo sprite restituito dalla factory; la textur
 
 Il CMake del progetto copia dopo la compilazione `sprites/`, `sounds/`, `musics/`, `fonts/`, `levels/` e `icons/` nella cartella dell'eseguibile, con i suoni e i font sotto `assets/`. `SpriteFactory` e i servizi del core costruiscono i percorsi a partire da `SDL_GetBasePath()`: l'avvio da un'altra directory non cambia la ricerca. `LevelLoader` non carica `levels/1-1.png` per costruire `overworld`; quel livello è definito dalle istanze create nel suo codice.
 
+Il progetto copia inoltre gli shader condivisi in `assets/shaders/`: i tasti `1`-`9` e `0` attivano o disattivano i dieci effetti GPU descritti in [Shader e post-processing](Core-Shader).
+
 ## Sorgenti
 
 - [`PlatformerGame.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/PlatformerGame.cpp)
