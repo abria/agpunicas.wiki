@@ -30,7 +30,7 @@ Il costruttore di `Game` sceglie anche il sistema di rendering:
 | --- | --- | --- |
 | `Rendering::SDL` | `Window` | Rendering SDL3 normale. |
 | `Rendering::SDL_CPU_SHADERS` | `CPUShaderWindow` | Post-processing eseguito sulla CPU. |
-| `Rendering::SDL_OPENGL_SHADERS` | `GPUShaderWindow` | Post-processing OpenGL opzionale. |
+| `Rendering::SDL_GPU_SHADERS` | `GPUShaderWindow` | Post-processing SDL_GPU opzionale, con effetti CPU ancora disponibili. |
 
 ## Un frame
 
