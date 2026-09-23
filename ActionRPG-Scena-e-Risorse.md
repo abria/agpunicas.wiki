@@ -4,7 +4,7 @@ Questa pagina segue la costruzione di `overworld`: chi crea la scena, dove si tr
 
 ## Avvio e stack
 
-`main()` registra un'istanza di `RPGGame`, inizializza `SpriteFactory`, `LevelLoader`, `Audio` e, se abilitato, `Fonts`, poi chiama `init()` e `run()`. `RPGGame` sceglie la modalità `SDL_CPU_SHADERS`, necessaria alla transizione dei portali. `init()` aggiunge nell'ordine:
+`main()` registra un'istanza di `RPGGame`, inizializza `SpriteFactory`, `LevelLoader`, `Audio` e, se abilitato, `Fonts`, poi chiama `init()` e `run()`. `RPGGame` sceglie `Rendering::SDL_GPU_SHADERS`: la finestra può applicare gli shader GPU e conserva l'effetto CPU usato dai portali. `init()` aggiunge nell'ordine:
 
 ```text
 LevelLoader::load("overworld") -> HUD -> Menu iniziale
@@ -35,13 +35,13 @@ La casa è disegnata fuori dal rettangolo nominale `0..256`. `RPGGameScene` impo
 
 ## Input e camera
 
-`updateControls()` legge lo stato continuo delle frecce e passa direzioni X/Y a `Link::move()`. `event()` gestisce `A` per l'attacco, `I` per l'interazione, Invio per l'inventario ed Esc per il menu di pausa. `L` applica temporaneamente un effetto luce tramite `CPUShaderWindow`; è un comando dimostrativo. `GameScene::event()` resta responsabile dei controlli comuni del core, inclusi quelli di debug.
+`updateControls()` legge lo stato continuo delle frecce e passa direzioni X/Y a `Link::move()`. `event()` gestisce `A` per l'attacco, `I` per l'interazione, Invio per l'inventario ed Esc per il menu di pausa. `L` applica temporaneamente un effetto luce CPU tramite `GPUShaderWindow`; è un comando dimostrativo. `RPGGame::dispatchEvent()` gestisce i tasti `1`-`9` e `0` per attivare o disattivare i dieci [shader GPU condivisi](Core-Shader). `GameScene::event()` resta responsabile dei controlli comuni del core, inclusi quelli di debug.
 
 Il mouse e i tasti arrivano come eventi SDL3, ma le coordinate degli oggetti restano in unità della scena. La `View` gestisce la conversione verso pixel e viewport; i dettagli sono in [Rendering e coordinate](Core-Rendering).
 
 ## Asset accanto all'eseguibile
 
-`SpriteFactory` legge le texture da `SDL_GetBasePath() + "sprites/..."` e costruisce sprite statici, animazioni e caratteri ricavati dallo spritesheet `fonts.png`. `CMakeLists.txt` copia dopo la build `sprites/`, `assets/sounds/`, `assets/musics/`, `assets/fonts/`, `shaders/` e `EditorScene.json` nella cartella dell'eseguibile. L'avvio da un'altra working directory non dovrebbe cambiare i percorsi: il riferimento è `SDL_GetBasePath()`.
+`SpriteFactory` legge le texture da `SDL_GetBasePath() + "sprites/..."` e costruisce sprite statici, animazioni e caratteri ricavati dallo spritesheet `fonts.png`. `CMakeLists.txt` copia dopo la build `sprites/`, `assets/sounds/`, `assets/musics/`, `assets/fonts/`, `shaders/`, gli shader GPU condivisi in `assets/shaders/` e `EditorScene.json` nella cartella dell'eseguibile. L'avvio da un'altra working directory non dovrebbe cambiare i percorsi: il riferimento è `SDL_GetBasePath()`.
 
 ## Sorgenti
 
