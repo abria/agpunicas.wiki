@@ -55,7 +55,7 @@ Il core usa:
 - **SDL3_image** per le immagini;
 - **SDL3_mixer** per suoni e musica;
 - **SDL3_ttf**, opzionale, per il testo;
-- **OpenGL e GLEW**, opzionali, per `GPUShaderWindow`.
+- **SDL_GPU** (SDL3 3.4 o successiva), per `GPUShaderWindow` quando è attivo `WITH_SHADERS`.
 
 Le opzioni CMake `WITH_TTF` e `WITH_SHADERS` abilitano i moduli opzionali. Il core viene compilato come libreria statica `agpcore` e collegato dal progetto finale.
 
