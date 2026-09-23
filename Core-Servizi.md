@@ -71,12 +71,15 @@ Per rispettare questo contratto, i progetti copiano gli asset accanto all'esegui
 
 Le `SpriteFactory` dei progetti leggono invece la cartella `sprites/` accanto all'eseguibile; altri contenuti, come livelli o shader, mantengono cartelle proprie. Il principio resta lo stesso: il riferimento è **la directory dell'eseguibile**, non la directory corrente da cui si lancia il programma.
 
+Le tre demo caricano gli shader GPU da `assets/shaders/` accanto all'eseguibile; CMake copia i formati precompilati dalla cartella condivisa `postprocessing/assets/shaders/`.
+
 | Risorsa | Percorso tipico accanto all'eseguibile | Caricatore |
 | --- | --- | --- |
 | Sprite e spritesheet | `sprites/` | `SpriteFactory` del progetto |
 | Effetti sonori | `assets/sounds/` | `Audio` del core |
 | Musica | `assets/musics/` | `Audio` del core |
 | Font | `assets/fonts/` | `Fonts` del core, con `WITH_TTF` |
+| Shader GPU | `assets/shaders/` | `GPUShaderWindow`, con `WITH_SHADERS` |
 
 I `CMakeLists.txt` dei tre progetti contengono comandi `POST_BUILD` con `copy_directory` verso `$<TARGET_FILE_DIR:...>`. Se un asset compare nel repository ma non nel gioco avviato, verifica sia il percorso atteso dal caricatore sia che la copia post-build sia stata eseguita per la configurazione e il target effettivamente lanciati.
 
@@ -87,7 +90,7 @@ Il file CMake del core collega SDL3 e SDL3_image. Le altre capacità sono abilit
 | Opzione | Funzionalità |
 | --- | --- |
 | `WITH_TTF` | `Fonts` e `TextSprite` con SDL3_ttf |
-| `WITH_SHADERS` | post-processing GPU con OpenGL e GLEW |
+| `WITH_SHADERS` | post-processing GPU con SDL_GPU (richiede SDL3 3.4 o successiva) |
 
 SDL3_mixer è attualmente una dipendenza del core ed è collegato sempre, perché il servizio `Audio` fa parte della libreria.
 
