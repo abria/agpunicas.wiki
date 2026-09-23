@@ -25,7 +25,7 @@ Il costo cresce con il numero di pixel e con i trasferimenti GPU/CPU: raddoppiar
 
 ## Effetti GPU
 
-`GPUShaderWindow` usa il renderer SDL3 basato su SDL_GPU, senza OpenGL o GLEW. Con uno o più effetti attivi, disegna le scene su una texture e applica ciascun fragment shader all'intero frame. Più effetti sono eseguiti in sequenza, nell'ordine di attivazione; il risultato di un passaggio diventa l'input del successivo. L'eventuale effetto CPU viene applicato prima di quelli GPU. Se non sono attivi effetti, la finestra usa il normale percorso di rendering SDL.
+`GPUShaderWindow` usa il renderer SDL3 basato su SDL_GPU. Con uno o più effetti attivi, disegna le scene su una texture e applica ciascun fragment shader all'intero frame. Più effetti sono eseguiti in sequenza, nell'ordine di attivazione; il risultato di un passaggio diventa l'input del successivo. L'eventuale effetto CPU viene applicato prima di quelli GPU. Se non sono attivi effetti, la finestra usa il normale percorso di rendering SDL.
 
 Un gioco carica e gestisce gli effetti per nome:
 
@@ -58,8 +58,6 @@ CustomPlatformer, Box2DPlatformer e ActionRPG condividono dieci effetti in `post
 | `0` | `grayscale` | Scala di grigi calcolata dalla luminosità percepita |
 
 Per iniziare, leggi [`grayscale.frag.hlsl`](https://github.com/abria/agpunicas/blob/main/postprocessing/assets/shaders/grayscale.frag.hlsl): campiona un pixel, calcola una media pesata dei canali RGB e restituisce quel valore sui tre canali. I sorgenti HLSL contengono commenti sui passaggi principali di ogni effetto.
-
-Questa pioggia è un effetto di post-processing sul frame; non va confusa con la pioggia disegnata come overlay nella scena di Box2DPlatformer. Il core passa agli shader il tempo trascorso e la dimensione del render target, così gli effetti possono animarsi e adattarsi alla finestra. Ogni passaggio aggiunge lavoro GPU; combinarne molti può ridurre gli FPS, soprattutto ad alta risoluzione.
 
 ## Sorgenti
 
