@@ -4,7 +4,7 @@ Il `Soldier` è il caso di studio per l'AI di ActionRPG. La sua state machine de
 
 ## La state machine del Soldier
 
-`LevelLoader` crea un `Soldier` con posizione iniziale e `patrolRect`. Il costruttore prepara sprite direzionali, restringe il collider, imposta velocità massima di patrol a `2` e crea `Pathfinding(this, 50, 0.5)`: area locale di ricerca larga 50 unità, celle di lato 0,5.
+`LevelLoader` crea un `Soldier` dalla regione di categoria `Soldier` in `levels/overworld.json`: legge la posizione dal rettangolo e l'area di pattugliamento da `patrolRect`. Quest'ultimo usa gli stessi campi di `rect` (`x`, `y`, `width`, `height`, `yUp`). Il costruttore prepara sprite direzionali, restringe il collider, imposta velocità massima di patrol a `2` e crea `Pathfinding(this, 50, 0.5)`: area locale di ricerca larga 50 unità, celle di lato 0,5.
 
 | Stato | Target e velocità | Transizioni principali |
 | --- | --- | --- |
