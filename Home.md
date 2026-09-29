@@ -17,7 +17,8 @@ L'obiettivo non è sostituire la lettura del codice, ma offrire una mappa: quali
 9. [Servizi e asset](Core-Servizi)
 10. [Come estendere il core](Core-Estendere-il-Core)
 11. [Editor dei livelli](Core-Editor)
-12. [Post-processing e shader](Core-Shader)
+12. [LevelData e livelli JSON](Core-Livelli-JSON)
+13. [Post-processing e shader](Core-Shader)
 
 ## Esempi di gioco
 
@@ -34,7 +35,7 @@ Il repository è diviso in tre livelli:
 | Livello | Responsabilità |
 | --- | --- |
 | `utils/` | Tipi geometrici, collisioni, tempo, file, funzioni SDL e altre utilità riusabili. |
-| `core/` | Ciclo principale, scene, oggetti, rendering, audio, font, editor e servizi comuni. |
+| `core/` | Ciclo principale, scene, oggetti, rendering, audio, font, editor, `LevelData` e servizi comuni. |
 | Progetti di esempio | Regole di gioco, fisica, personaggi, livelli e contenuti specifici. |
 
 Il **core non è un motore fisico**: fornisce l'infrastruttura comune sulla quale i progetti costruiscono sistemi di collisione e dinamica differenti.
