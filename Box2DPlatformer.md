@@ -8,8 +8,8 @@ Questo esempio conserva la struttura del [core](Core), ma affida la simulazione 
 
 ```mermaid
 flowchart TD
-    Game[Game del core] --> CPG[ComplexPlatformerGame]
-    GameScene[GameScene del core] --> CPGS[ComplexPlatformerGameScene]
+    Game[Game del core] --> CPG[PlatformerGame]
+    GameScene[GameScene del core] --> CPGS[PlatformerGameScene]
     Renderable[RenderableObject del core] --> Rigid[RigidObject]
     Rigid --> Dynamic[DynamicObject]
     Rigid --> Static[StaticObject]
@@ -26,22 +26,24 @@ flowchart TD
 
 | Modulo | Ruolo |
 | --- | --- |
-| `ComplexPlatformerGame`, `LevelLoader` | Inizializzano lo stack e costruiscono il livello. |
-| `ComplexPlatformerGameScene` | Crea il Box2D world, esegue `b2World_Step()` con timestep fisso, legge i contatti e gestisce input e camera. |
+| `PlatformerGame`, `LevelLoader` | Inizializzano lo stack e costruiscono il livello. |
+| `PlatformerGameScene` | Crea il Box2D world, esegue `b2World_Step()` con timestep fisso, legge i contatti e gestisce input e camera. |
 | `RigidObject`, `DynamicObject`, `StaticObject`, `KinematicObject` | Collegano oggetti visibili, body e shape Box2D alle regole di gioco. |
 | `Player`, `Terrain`, `Gear`, `Box`, `Slime`, `Fire`, `Trigger` | Definiscono movimento, superfici, ostacoli e interazioni. |
 | `SpriteFactory`, `HUD`, `Menu` | Gestiscono texture, animazioni e interfaccia. |
 
-`ComplexPlatformerGameScene::updateWorld()` sostituisce l'aggiornamento fisico generico di `GameScene`: per ogni passo `_dt` avanza il Box2D world e legge gli eventi di inizio/fine contatto. La classe conserva comunque input, camera e rendering del core. Nella `View` l'asse Y della scena è orientato verso l'alto (`yUp`), coerentemente con la gravità negativa e il salto positivo. Il progetto usa gli **ID di world, body e shape** dell'API Box2D 3, non le vecchie classi C++ di Box2D 2.
+`PlatformerGameScene::updateWorld()` sostituisce l'aggiornamento fisico generico di `GameScene`: per ogni passo `_dt` applica i controlli fisici, avanza il Box2D world, legge gli eventi di inizio/fine contatto e aggiorna gli oggetti con `_dt`. La classe conserva comunque input, camera e rendering del core. Nella `View` l'asse Y della scena è orientato verso l'alto (`yUp`), coerentemente con la gravità negativa e il salto positivo. Il progetto usa gli **ID di world, body e shape** dell'API Box2D 3, non le vecchie classi C++ di Box2D 2.
 
 ## Dal `main()` al livello
 
-1. `main()` registra `ComplexPlatformerGame` come istanza di `Game` e inizializza `SpriteFactory`, `LevelLoader` e `Audio`.
-2. `ComplexPlatformerGame::init()` aggiunge nell'ordine `level0`, HUD e menu iniziale. Il menu è bloccante; `New Game` lo chiude.
-3. `LevelLoader` istanzia scena, terreno, ingranaggi, giocatore e overlay. Il livello è costruito nel codice.
-4. Durante il gioco, `GameScene` gestisce il ciclo delle scene; `ComplexPlatformerGameScene` avanza Box2D e distribuisce i suoi eventi; `RigidObject` sincronizza la trasformazione del body con il rendering.
+1. `main()` registra `PlatformerGame` come istanza di `Game` e inizializza `SpriteFactory`, `LevelLoader` e `Audio`.
+2. `PlatformerGame::init()` aggiunge nell'ordine `level0`, HUD e menu iniziale. Il menu è bloccante; `New Game` lo chiude.
+3. `LevelLoader::load("level0")` legge `levels/level0.json` con `LevelData` e crea la scena; `loadJson()` istanzia terreno, ingranaggi, giocatore, immagini del mondo e overlay.
+4. Durante il gioco, `GameScene` gestisce il ciclo delle scene; `PlatformerGameScene` avanza Box2D e distribuisce i suoi eventi; `RigidObject` sincronizza la trasformazione del body con il rendering.
 
 La distinzione essenziale è questa: **Box2D decide moto e contatti fisici**, mentre gli oggetti del progetto decidono cosa quei contatti significano per il gameplay. `RigidObject::collision()` è il punto di raccordo, non un secondo solver.
+
+Le classi di avvio e scena si chiamano `PlatformerGame` e `PlatformerGameScene`; `Box2DPlatformer` rimane il nome del progetto. Il formato dei livelli e il ruolo dei loader sono descritti in [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Percorso consigliato
 
@@ -53,7 +55,8 @@ Parti da [architettura del core](Core-Architettura) e [scene e oggetti](Core-Sce
 
 ## Sorgenti iniziali
 
+- [`Box2DPlatformer/levels/level0.json`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/levels/level0.json)
 - [`main.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/main.cpp)
 - [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/LevelLoader.cpp)
-- [`ComplexPlatformerGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/ComplexPlatformerGameScene.cpp)
+- [`PlatformerGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/PlatformerGameScene.cpp)
 - [`RigidObject.cpp`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/RigidObject.cpp)
