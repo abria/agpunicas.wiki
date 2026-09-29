@@ -15,6 +15,7 @@
 - [Servizi e asset](Core-Servizi)
 - [Estendere il core](Core-Estendere-il-Core)
 - [Editor dei livelli](Core-Editor)
+- [LevelData e livelli JSON](Core-Livelli-JSON)
 - [Shader](Core-Shader)
 
 ## Esempi di gioco
