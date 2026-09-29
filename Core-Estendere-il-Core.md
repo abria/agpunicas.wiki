@@ -10,9 +10,9 @@ Prima di creare una `GameScene`, deve esistere il `Game`: il costruttore della s
 
 ## 2. Definisci la scena di gioco
 
-Deriva da `GameScene` per stabilire dimensioni della mappa, `pixelUnitSize` e intervallo `_dt`. Usa `updateControls()` per i comandi continui, `event()` per quelli discreti e, soltanto se serve, `updateWorld()` o `updateCamera()` per modificare il comportamento standard. Se ridefinisci `event()` o `update()`, valuta la chiamata alla versione base: altrimenti perdi inoltro ai viewport, scheduler, overlay o simulazione.
+Deriva da `GameScene` per stabilire dimensioni della mappa, `pixelUnitSize` e intervallo `_dt`. Usa `updateControls()` per i comandi continui (in Box2DPlatformer le forze sono applicate da `updatePhysicsControls()` a ogni passo fisico), `event()` per quelli discreti e, soltanto se serve, `updateWorld()` o `updateCamera()` per modificare il comportamento standard. Se ridefinisci `event()` o `update()`, valuta la chiamata alla versione base: altrimenti perdi inoltro ai viewport, scheduler, overlay o simulazione.
 
-I `LevelLoader` degli esempi costruiscono la scena di gioco e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. I loader appartengono ai progetti, non al core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
+I `LevelLoader` degli esempi costruiscono la scena di gioco e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. `load()` legge il file tramite `LevelData` e crea la scena; `loadJson(world, level)` interpreta categorie e proprietà. Questa separazione è comune ai tre prototipi. I loader appartengono ai progetti, mentre `LevelData` è nel core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
 
 ## 3. Aggiungi un oggetto
 
@@ -34,12 +34,20 @@ Il `RenderableObject` può disegnare un rettangolo colorato oppure usare uno `Sp
 
 Se il rettangolo logico è il collider e l'immagine deve estendersi oltre, usa `fit = false` e configura correttamente `pixelUnitSize`. Per UI e testo consulta [Sprite, animazioni e testo](Core-Sprite-e-Testo).
 
+Una classe specifica richiede alla factory lo sprite nel proprio costruttore: per esempio `Lift` sceglie `platform` e `Gear` sceglie `gear`. Il loader passa posizione e parametri di gioco. Gli oggetti generici, come `StaticObject` e `RenderableObject`, possono invece ricevere uno sprite scelto dal chiamante, anche tramite il campo JSON `sprite`.
+
 ## 5. Collega input, query e risorse
 
 - [Input ed eventi](Core-Input-e-Eventi): usa `event()` per pressioni singole e `updateControls()` per stato continuo.
 - [Quadtree](Core-Quadtree): attivalo prima di creare gli oggetti e verifica che la radice comprenda le posizioni raggiungibili.
 - [Servizi e asset](Core-Servizi): carica file rispetto a `SDL_GetBasePath()`, non alla directory corrente del processo.
 - [UI e overlay](Core-UI-e-Overlay): scegli fra scena UI nello stack e layer di parallax collegato alla `GameScene`.
+
+## 6. Aggiungi una categoria al livello
+
+Definisci la classe dell'entità e aggiungi il suo nome in `categories`. Nel `loadJson()` del progetto, associa quella categoria al costruttore e leggi le proprietà necessarie, fornendo default dove opportuno. Ogni regione usa l'indice della categoria e una geometria; aggiungi `name` soltanto se serve identificarla individualmente. L'editor conserva gli attributi aggiuntivi durante il salvataggio. Consulta [LevelData e livelli JSON](Core-Livelli-JSON) per formato ed esempi.
+
+I comportamenti semplici possono restare C++: il trigger di CustomPlatformer riceve una lambda dal loader, senza introdurre nel JSON un sistema di azioni, ID e riferimenti.
 
 ## Dove mettere una modifica?
 
@@ -50,7 +58,8 @@ Se il rettangolo logico è il collider e l'immagine deve estendersi oltre, usa `
 | Nuova animazione | `AnimatedSprite` creato dalla factory del progetto |
 | Nuova collisione precisa | Metodo geometrico del collider del progetto; il core offre le query candidate |
 | Effetto su tutto il frame | `CPUShaderWindow` o `GPUShaderWindow` |
-| Formato di livello | `LevelLoader` del progetto; l'editor del core salva solo geometria e categorie |
+| Formato comune di livello | `LevelData` del core per lettura, validazione e geometrie; editor per la modifica visuale |
+| Categoria o proprietà di gameplay nel JSON | `LevelLoader::loadJson()` del progetto e costruttore dell'entità |
 
 ## Letture nel repository
 
