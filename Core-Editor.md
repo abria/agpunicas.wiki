@@ -1,6 +1,6 @@
 # Editor dei livelli
 
-Il core include un piccolo editor visuale per descrivere la geometria di un livello. L'editor non crea direttamente nemici, piattaforme o portali: salva forme, nomi e categorie in JSON. Sarà poi il progetto a interpretare quei dati.
+Il core include un piccolo editor visuale per descrivere la geometria di un livello. L'editor non crea direttamente nemici, piattaforme o portali: salva geometrie, categorie e nomi opzionali in JSON, conservando le proprietà aggiuntive. `LevelData` legge e valida il formato comune; il loader del progetto interpreta i dati e crea le entità.
 
 ## Componenti
 
@@ -8,7 +8,8 @@ Il core include un piccolo editor visuale per descrivere la geometria di un live
 | --- | --- |
 | `EditorScene` | Gestisce modalità, input, griglia, camera e salvataggio |
 | `EditorUI` | Mostra aiuti, coordinate, cursore e campi di testo |
-| `EditableObject` | Rappresenta una forma selezionabile e serializzabile |
+| `EditableObject` | Rappresenta una forma selezionabile e serializzabile, conservando le proprietà JSON aggiuntive |
+| `LevelData` | Condivide lettura, validazione, conversioni geometriche e salvataggio con i loader |
 
 Quando si apre l'editor, `EditorScene` e `EditorUI` vengono aggiunte allo stack sopra la `GameScene`. La vista dell'editor parte dalla vista corrente del gioco e le sue variazioni vengono sincronizzate con essa.
 
@@ -24,9 +25,11 @@ Ogni forma possiede inoltre:
 
 - una categoria numerica, mostrata con un colore distinto;
 - il nome della categoria;
-- un nome libero assegnato all'oggetto.
+- un nome libero **opzionale**, utile soltanto quando occorre identificare una regione specifica.
 
 ## Flusso di lavoro
+
+Dal gioco, `E` apre il JSON effettivamente caricato dalla scena. `LevelData::configure()` registra questo percorso tramite `setJsonPath()`.
 
 In modalità normale si può selezionare un oggetto con il tasto sinistro, eliminarlo con il destro e spostare la vista con il tasto centrale. Gli strumenti principali sono:
 
@@ -39,8 +42,10 @@ In modalità normale si può selezionare un oggetto con il tasto sinistro, elimi
 | `S` | Attiva o disattiva lo snap alla griglia |
 | `G` | Mostra o nasconde la griglia |
 | `Ctrl+S` | Salva il JSON |
-| `Q` | Salva ed esce dall'editor |
-| `Esc` | Annulla la modalità corrente |
+| `Q` in modalità normale | Salva ed esce dall'editor |
+| `Esc` | Disattiva lo strumento o la selezione; durante la rinomina annulla il testo inserito |
+
+`Esc` non è un comando globale di uscita: raggiunge la scena dell'editor, che è bloccante e protegge il gioco sottostante dagli stessi input. L'annullamento pulisce anche trascinamento, ridimensionamento e pan in corso.
 
 La rotellina controlla zoom o rotazione in base allo stato. Con `Ctrl` modifica invece la dimensione delle celle della griglia.
 
@@ -50,12 +55,11 @@ Il file contiene la versione del core, l'elenco delle categorie e gli oggetti ge
 
 ```json
 {
-  "core_version": "...",
+  "core_version": "3.7.2",
   "categories": ["Platform", "Enemy", "Portal"],
   "objects": [
     {
       "category": 0,
-      "name": "floor",
       "rect": {
         "x": 0,
         "y": 12,
@@ -68,20 +72,31 @@ Il file contiene la versione del core, l'elenco delle categorie e gli oggetti ge
 }
 ```
 
-Per un rettangolo ruotato vengono salvati centro, dimensioni e angolo; per una spezzata viene salvata la sequenza dei punti.
+Per un rettangolo ruotato vengono salvati centro, dimensioni e angolo **in gradi**; `LevelData` lo converte in radianti a runtime. Per una spezzata viene salvata la sequenza dei punti. La categoria è sufficiente per la maggior parte degli oggetti: `name` viene omesso quando è vuoto. In ActionRPG rimane, per esempio, sui due portali `A` che il loader deve collegare.
+
+L'esempio mostra il formato geometrico minimo. I platformer richiedono anche `scene`, con dimensioni, pixel per unità e timestep. Formato completo, proprietà dei giochi e campi `backgroundImages`/`overlays` sono descritti in [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Dal JSON al gioco
 
 La separazione più importante è questa:
 
 ```text
-Editor -> descrizione geometrica e categorie -> LevelLoader del progetto -> oggetti di gioco
+Editor -> JSON -> LevelData -> LevelLoader::loadJson() -> oggetti di gioco
 ```
 
 Il core sa che una forma appartiene, per esempio, alla categoria `Portal`, ma non sa quale classe concreta istanziare. Questa associazione appartiene al caricatore del singolo motore o progetto. Di conseguenza lo stesso editor può servire giochi con regole molto diverse.
 
+## Proprietà conservate e file salvato
+
+L'editor aggiorna geometrie, categorie e nomi, conservando campi come `sprite`, `layer`, `range`, `vertical`, configurazione della scena e sfondi. Le proprietà specifiche del gioco si modificano direttamente nel JSON: non c'è un pannello dedicato nell'editor.
+
+In Box2DPlatformer, l'immagine complessiva del terreno è in `backgroundImages`; resta visibile senza diventare un grande rettangolo selezionabile. La polilinea `Terrain` in `objects` rappresenta invece i collider modificabili.
+
+I JSON caricati sono **copie accanto all'eseguibile**. CMake li ricopia dai sorgenti a ogni build, anche senza modifiche C++. Dopo il salvataggio nell'editor, riporta quindi il file nel progetto prima della build successiva. Ricarica il livello o riavvia il gioco per ricreare le entità con le geometrie modificate.
+
 ## Sorgenti
 
+- [`core/LevelData.cpp`](https://github.com/abria/agpunicas/blob/main/core/LevelData.cpp)
 - [`EditorScene.h`](https://github.com/abria/agpunicas/blob/main/core/EditorScene.h)
 - [`EditorScene.cpp`](https://github.com/abria/agpunicas/blob/main/core/EditorScene.cpp)
 - [`EditorUI.h`](https://github.com/abria/agpunicas/blob/main/core/EditorUI.h)
