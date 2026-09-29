@@ -20,7 +20,9 @@ Il menu iniziale è bloccante; il menu di pausa offre `Resume`, `Reset` e `Quit`
 
 ## Portali: dalla collisione al teletrasporto
 
-`LevelLoader` crea un `Portal` per ogni geometria JSON della categoria `Portal` e collega le coppie che hanno lo stesso nome. `Portal` deriva da `Trigger`, osserva Link e non oppone una barriera fisica. La sua logica distingue ingresso, arrivo alla destinazione e uscita, per evitare che un teletrasporto provochi subito il ritorno.
+`LevelLoader` crea un `Portal` per ogni geometria JSON della categoria `Portal` e collega le coppie che hanno lo stesso `name` non vuoto (i due portali `A` nel file incluso). Questo campo è necessario per il collegamento; le altre regioni possono ometterlo. `Portal` deriva da `Trigger`, osserva Link e non oppone una barriera fisica. La sua logica distingue ingresso, arrivo alla destinazione e uscita, per evitare che un teletrasporto provochi subito il ritorno.
+
+Il `Trigger` di base riceve un task `std::function<void()>` e lo esegue quando entra l'oggetto osservato. `Portal` specializza questa logica per programmare la transizione e gestire l'arrivo alla destinazione; il trigger generico resta indipendente dal teletrasporto.
 
 ```text
 Link entra nel Portal
