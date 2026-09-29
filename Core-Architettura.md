@@ -75,6 +75,8 @@ Per esempio, se `_dt` vale `0,01 s` e un frame dura `0,025 s`, la simulazione es
 
 `Game` moltiplica il delta per un fattore di scala temporale prima di consegnarlo alle scene. I tasti `Ctrl+Shift+Su/Giù` cambiano quel fattore; non cambiano `_dt` e non sono un controllo dell'FPS. `currentFPS()` riporta la misura aggiornata periodicamente dal contatore dei frame.
 
+Il refresh del monitor e il VSync regolano la presentazione dei frame; `_dt` regola la simulazione. In Box2DPlatformer anche i controlli che applicano forze vengono eseguiti a ogni passo fisico tramite `updatePhysicsControls()`, e ogni oggetto riceve `update(_dt)`. Questo evita che il movimento o le animazioni cambino velocità passando, per esempio, a un proiettore a 60 Hz. I dettagli sono in [World, body e contatti](Box2DPlatformer-Corpi-e-Contatti).
+
 ## Estendere il ciclo
 
 Il punto normale di estensione non è riscrivere `run()`, ma:
