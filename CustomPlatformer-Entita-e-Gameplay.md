@@ -24,7 +24,21 @@ L'attacco non avvia un thread: `Mario` registra uno scheduler `"attack_off"` per
 
 `Lift` deriva da `KinematicObject` e oscilla entro un intervallo verticale o orizzontale. La classe base registra i `DynamicObject` in contatto e, durante l'update, ne corregge lo spostamento: chi si trova sopra viene trasportato insieme alla piattaforma, chi la urta da sotto o di lato riceve la correzione sull'asse pertinente. Il contatto controlla anche il passaggio temporaneo dal CCD al percorso AABB per l'oggetto trasportato.
 
-`Trigger` è un `CollidableObject` compenetrabile con un puntatore all'oggetto osservato e una callback. `LevelLoader` ne crea uno che chiama `toggleFreezed()` sui due `Lift`. La callback di `Trigger::collision()` non controlla il parametro `begin`: viene eseguita per l'oggetto osservato anche quando arriva una notifica di fine contatto, e durante il contatto possono arrivare più chiamate. Se vuoi un'attivazione una sola volta all'ingresso, aggiungi esplicitamente un controllo di `begin` e uno stato nella tua sottoclasse.
+Nel JSON gli ascensori appartengono alla categoria `Lift`, con proprietà `vertical`, `range` e `layer`. Il costruttore sceglie autonomamente lo sprite `platform`.
+
+`Trigger` è un `CollidableObject` compenetrabile: riceve l'oggetto da osservare e un task `std::function<void()>`. Non conosce gli ascensori. `LevelLoader::loadJson()` raccoglie i `Lift` creati dal JSON e, al termine, mantiene il trigger di esempio hardcoded:
+
+```cpp
+if (!lifts.empty())
+    new Trigger(world, RectF(1, -12, 0.5f, 13),
+        world->player()->to<CollidableObject*>(), [lifts]()
+        {
+            for (auto lift : lifts)
+                lift->toggleFreezed();
+        });
+```
+
+La cattura per valore conserva la lista dei puntatori anche dopo il ritorno dal loader. Nel JSON non servono una regione `Trigger`, ID, azioni o riferimenti agli ascensori. `Trigger::collision()` filtra l'oggetto osservato ma non il parametro `begin`: esegue quindi il task anche alla notifica di fine contatto, secondo il comportamento originale. In Box2DPlatformer e ActionRPG il trigger generico riceve lo stesso tipo di task, ma lo esegue solo all'ingresso.
 
 ## Morte e interfaccia
 
