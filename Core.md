@@ -13,6 +13,7 @@ Il `core` è lo strato comune usato dai progetti agpunicas. Gestisce il ciclo de
 | Immagini | `Sprite` e derivate | Texture, animazioni, composizione a tile, riempimenti e testo. |
 | Query spaziali | `Quadtree` | Riduzione degli oggetti da esaminare per rendering e query geometriche. |
 | Servizi | `Audio`, `Fonts`, `Scheduler`, `Singleton` | Risorse condivise e azioni differite. |
+| Livelli | `LevelData` | Lettura e validazione JSON, geometrie e configurazione condivise da loader ed editor. |
 | Strumenti | `EditorScene`, `EditorUI`, `EditableObject` | Editor visuale e persistenza JSON dei livelli. |
 | Post-processing | `CPUShaderWindow`, `GPUShaderWindow` | Effetti applicati al frame completo. |
 
@@ -65,8 +66,11 @@ Il core non conosce concetti come Mario, Link, Box2D, gravità, vita o nemici. Q
 
 Le `SpriteFactory` e i `LevelLoader` presenti nei progetti sono esempi di questo livello applicativo: non sono classi del core. Per aggiungere una nuova entità o schermata, segui la [guida all'estensione](Core-Estendere-il-Core).
 
+`LevelData` appartiene invece al core: condivide formato, validazione e conversioni geometriche senza conoscere le classi dei giochi. La creazione delle entità resta nei `LevelLoader`. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
+
 ## Sorgenti di riferimento
 
+- [`core/LevelData.h`](https://github.com/abria/agpunicas/blob/main/core/LevelData.h)
 - [`core/CMakeLists.txt`](https://github.com/abria/agpunicas/blob/main/core/CMakeLists.txt)
 - [`core/Game.h`](https://github.com/abria/agpunicas/blob/main/core/Game.h)
 - [`core/Scene.h`](https://github.com/abria/agpunicas/blob/main/core/Scene.h)
