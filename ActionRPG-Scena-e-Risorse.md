@@ -20,7 +20,9 @@ Non tutto il livello proviene dal JSON: personaggi, background e parametri della
 
 ## Import di `EditorScene.json`
 
-`LevelLoader::loadJson()` apre `SDL_GetBasePath() + "EditorScene.json"` e legge `categories` e `objects` con `nlohmann::json`. Se il file non viene aperto, il metodo torna senza creare geometrie: il gioco può quindi avviarsi con la sola grafica, ma senza gli ostacoli attesi.
+`LevelLoader::load()` legge `SDL_GetBasePath() + "EditorScene.json"` costruendo un `LevelData`, poi crea la scena e passa entrambi a `loadJson(world, level)`. Questo metodo chiama `level.configure(world)` e traduce categorie e geometrie in entità, come nei due platformer. Lettura, validazione e conversioni geometriche appartengono ora al core.
+
+Un file mancante o malformato produce un errore esplicito: il caricamento non prosegue silenziosamente con un livello privo di collider. Il vecchio documento di ActionRPG, senza blocco `scene`, rimane valido; i parametri iniziali della scena restano nel C++.
 
 | Dato JSON | Oggetto creato |
 | --- | --- |
@@ -29,7 +31,9 @@ Non tutto il livello proviene dal JSON: personaggi, background e parametri della
 | `rect` o `rotRect` in categoria `Portal` | `Portal` senza destinazione immediata. |
 | `rect` o `rotRect` in categoria `Clipper` | `Clipper` del core per limitare il rendering. |
 
-Al termine, il loader raggruppa i portali per `name` e collega soltanto i gruppi di **due**. Se il numero non è due, stampa un avviso. L'editor salva geometria e categorie; è questo loader a tradurle in oggetti e regole di ActionRPG.
+`name` è opzionale per le normali regioni: bastano categoria e geometria. Per `Portal` deve invece essere una stringa non vuota, perché identifica la coppia; il documento incluso conserva soltanto i due nomi `A`. Al termine il loader raggruppa i portali per nome e collega i gruppi di **due**; per un numero diverso stampa un avviso. `LevelData` converte gli angoli JSON da gradi a radianti.
+
+L'editor conserva le proprietà aggiuntive mentre modifica le geometrie; è il loader a stabilire il significato delle categorie. Vedi [LevelData e livelli JSON](Core-Livelli-JSON) e [Editor dei livelli](Core-Editor).
 
 La casa è disegnata fuori dal rettangolo nominale `0..256`. `RPGGameScene` imposta `_autoKillWhenOutsideScene = false`; inoltre la radice del quadtree, creata dal core, è più ampia del rettangolo della scena. Perciò gli oggetti della casa possono restare indicizzati e visibili dopo il teletrasporto. Questo non amplia automaticamente la griglia di `Pathfinding`, che usa il rettangolo nominale della scena.
 
@@ -41,7 +45,9 @@ Il mouse e i tasti arrivano come eventi SDL3, ma le coordinate degli oggetti res
 
 ## Asset accanto all'eseguibile
 
-`SpriteFactory` legge le texture da `SDL_GetBasePath() + "sprites/..."` e costruisce sprite statici, animazioni e caratteri ricavati dallo spritesheet `fonts.png`. `CMakeLists.txt` copia dopo la build `sprites/`, `assets/sounds/`, `assets/musics/`, `assets/fonts/`, `shaders/`, gli shader GPU condivisi in `assets/shaders/` e `EditorScene.json` nella cartella dell'eseguibile. L'avvio da un'altra working directory non dovrebbe cambiare i percorsi: il riferimento è `SDL_GetBasePath()`.
+`SpriteFactory` legge le texture da `SDL_GetBasePath() + "sprites/..."` e costruisce sprite statici, animazioni e caratteri ricavati dallo spritesheet `fonts.png`. `CMakeLists.txt` copia dopo la build `sprites/`, `assets/sounds/`, `assets/musics/`, `assets/fonts/`, `shaders/`, gli shader GPU condivisi in `assets/shaders/` nella cartella dell'eseguibile. Il target `copy_levels` copia invece `editor/EditorScene.json` come `EditorScene.json` a ogni build, anche se il C++ non cambia. L'avvio da un'altra working directory non dovrebbe cambiare i percorsi: il riferimento è `SDL_GetBasePath()`.
+
+`E` apre il JSON registrato nella scena. L'editor salva la copia di esecuzione: riportala in `ActionRPG/editor/EditorScene.json` prima della build successiva, poi ricarica il livello per ricostruire i collider.
 
 ## Sorgenti
 
