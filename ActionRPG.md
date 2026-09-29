@@ -39,10 +39,12 @@ flowchart TD
 
 1. `main()` registra `RPGGame`, poi inizializza sprite, loader, audio e font opzionali.
 2. `RPGGame::init()` inserisce `overworld`, HUD e menu iniziale nello stack. Il menu blocca il gioco finché `New Game` non lo rimuove.
-3. `LevelLoader` costruisce la scena `256 x 256`, aggiunge background, NPC, Soldier e Link, poi importa da `EditorScene.json` ostacoli, portali e clipper.
+3. `LevelLoader` costruisce la scena `256 x 256`, aggiunge background, NPC, Soldier e Link, poi chiama `loadJson(world, level)` per creare ostacoli, portali e clipper dal `LevelData` già letto da `EditorScene.json`.
 4. `RPGGameScene` legge i controlli, aggiorna la scena e usa il quadtree; le classi concrete applicano le regole di movimento, collisione e gameplay.
 
 Le zone fuori dal rettangolo nominale della scena, come la casa raggiunta da un portale, restano possibili perché l'auto-eliminazione degli oggetti è disabilitata e la radice del quadtree è più ampia della mappa. La griglia di `Pathfinding`, invece, è allocata sul rettangolo nominale: i due confini non vanno confusi.
+
+La lettura e la validazione del JSON sono condivise con gli altri prototipi tramite `LevelData`. Il vecchio documento senza blocco `scene` resta supportato; `name` compare soltanto dove serve, come sui portali da collegare. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Percorso consigliato
 
