@@ -16,7 +16,9 @@ Menu::mainMenu()               -> UIScene bloccante
 
 ## Scena e camera
 
-`LevelLoader::load("overworld")` crea una `PlatformerGameScene` con rettangolo della scena `RectF(0, -20, 224, 50)`, `pixelUnitSize = {16, 16}` e timestep `_dt = 0,01 s`. La vista iniziale mostra `RectF(0, -12, 16, 15)`: **mappa e camera non hanno la stessa dimensione**. Il loader crea gli oggetti e chiama `setPlayer(mario)` prima di restituire la scena.
+`LevelLoader::load("overworld")` legge `levels/overworld.json` con `LevelData`. Il blocco `scene` fornisce il rettangolo `RectF(0, -20, 224, 50)`, `pixelUnitSize = {16, 16}` e timestep `_dt = 0,01 s` per costruire `PlatformerGameScene`. `loadJson()` chiama `level.configure(world)`, che applica anche la vista iniziale `RectF(0, -12, 16, 15)` e il colore di sfondo. **Mappa e camera non hanno la stessa dimensione**.
+
+Il ciclo su `level.objects()` associa le categorie `Static`, `HammerBrother`, `Lift` e `Mario` ai costruttori, registrando Mario con `setPlayer()`. Le regioni usano rettangoli allineati agli assi; la classe del personaggio conserva dimensioni e collider, mentre il loader adatta la posizione ai suoi offset di spawn. Per gli ascensori legge anche `vertical` e `range`. Dopo gli oggetti crea il trigger di esempio in C++: geometria e lambda restano nel loader. Il [formato condiviso](Core-Livelli-JSON) descrive proprietà e controlli sugli errori.
 
 I controlli continui vengono letti in `updateControls()`: frecce per la direzione orizzontale, spazio per il salto, `Z` per correre. La scena traduce questi input in chiamate a `Mario::move()`, `jump()` e `run()`; l'attacco con `A` è gestito invece come evento. La camera automatica segue Mario soltanto verso destra tramite un valore X non decrescente; in modalità manuale passa al comportamento della `GameScene` di base. La gestione dei tasti e del viewport è spiegata anche in [Input ed eventi](Core-Input-e-Eventi).
 
@@ -32,14 +34,19 @@ I controlli continui vengono letti in `updateControls()`: frecce per la direzion
 
 Un oggetto conserva un puntatore allo sprite restituito dalla factory; la texture sottostante è condivisa. Quando `HUD` o `MenuItem` rigenerano una scritta, usano `setSprite(..., true)` per eliminare lo sprite precedente. La gestione della durata delle texture resta una responsabilità distinta dalla vita degli oggetti della scena.
 
+Le entità specifiche scelgono gli sprite nei propri costruttori: `Lift`, per esempio, richiede `platform`. Per gli `StaticObject` generici il loader può leggere `sprite` dal JSON e passarlo al costruttore.
+
 ## Dove sono gli asset?
 
-Il CMake del progetto copia dopo la compilazione `sprites/`, `sounds/`, `musics/`, `fonts/`, `levels/` e `icons/` nella cartella dell'eseguibile, con i suoni e i font sotto `assets/`. `SpriteFactory` e i servizi del core costruiscono i percorsi a partire da `SDL_GetBasePath()`: l'avvio da un'altra directory non cambia la ricerca. `LevelLoader` non carica `levels/1-1.png` per costruire `overworld`; quel livello è definito dalle istanze create nel suo codice.
+Il CMake del progetto copia gli asset grafici e audio accanto all'eseguibile, con suoni e font sotto `assets/`. Il target `copy_levels` aggiorna `levels/` a ogni build, anche senza ricompilare il C++. `SpriteFactory`, servizi e loader costruiscono i percorsi a partire da `SDL_GetBasePath()`: l'avvio da un'altra directory non cambia la ricerca.
+
+`load(name)` cerca `levels/<name>.json`, quindi un altro livello può essere scelto passando il suo nome. Il tasto `E` apre il file effettivamente caricato. L'editor salva la copia di esecuzione: riportala nel progetto prima della build successiva e ricarica il livello per applicare le modifiche.
 
 Il progetto copia inoltre gli shader condivisi in `assets/shaders/`: i tasti `1`-`9` e `0` attivano o disattivano i dieci effetti GPU descritti in [Shader e post-processing](Core-Shader).
 
 ## Sorgenti
 
+- [`CustomPlatformer/levels/overworld.json`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/levels/overworld.json)
 - [`PlatformerGame.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/PlatformerGame.cpp)
 - [`PlatformerGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/PlatformerGameScene.cpp)
 - [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/LevelLoader.cpp)
