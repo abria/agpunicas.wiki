@@ -16,6 +16,8 @@ SDL_PollEvent -> Game::dispatchEvent -> Scene::event -> eventuale sottoclasse
 
 `Scene::event()` aggiorna il viewport per gli eventi di finestra. Se ridefinisci `event()`, chiama prima la versione base (o `GameScene::event()` se derivi da `GameScene`), così non perdi questo comportamento e gli eventuali comandi già previsti. `GameScene` inoltra gli eventi di finestra anche ai propri overlay.
 
+La richiesta di chiusura dell'applicazione o della finestra viene gestita da `Game`. Il tasto `Esc` viene invece distribuito alle scene: può aprire la pausa nel gioco o annullare lo strumento nell'editor. Una scena bloccante impedisce che lo stesso tasto raggiunga il gameplay sottostante.
+
 ## Pressione singola o comando continuo?
 
 Per un'azione che deve scattare una volta, controlla `SDL_EVENT_KEY_DOWN` e `!evt.key.repeat` dentro `event()`:
@@ -32,7 +34,9 @@ void MyScene::event(SDL_Event& evt)
 
 L'esempio è schematico: `jump()` appartiene alla classe del giocatore del progetto, non a `Object` del core. Il controllo del tipo di evento deve precedere l'uso dei campi specifici di tastiera.
 
-Per un movimento mantenuto mentre il tasto è premuto, leggi invece `SDL_GetKeyboardState()` in `updateControls()` e applica la direzione al personaggio. I prototipi adottano proprio questa separazione: movimento continuo in `updateControls()`, attacco o apertura dei menu in `event()`. `GameScene::updateControls()` viene chiamato una volta per frame prima dei passi di `updateWorld()`.
+Per un movimento mantenuto mentre il tasto è premuto, leggi `SDL_GetKeyboardState()` durante l'aggiornamento. CustomPlatformer e ActionRPG impostano i comandi del personaggio in `updateControls()`, chiamato una volta per frame prima dei passi di `updateWorld()`. Attacchi e apertura dei menu passano invece da `event()`.
+
+Box2DPlatformer applica le forze dei controlli in `PlatformerGameScene::updatePhysicsControls()`, chiamato **prima di ogni passo fisico**. Box2D azzera le forze dopo ogni step: applicarle una sola volta per frame renderebbe il movimento dipendente da FPS e VSync. Camera ed eventi discreti conservano il proprio aggiornamento. Vedi [timestep di Box2DPlatformer](Box2DPlatformer-Corpi-e-Contatti).
 
 ## Mouse e coordinate
 
