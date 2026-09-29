@@ -27,7 +27,7 @@ flowchart TD
 | Modulo | Ruolo |
 | --- | --- |
 | `RPGGame`, `RPGGameScene` | Stack, input, camera, quadtree e transizioni. |
-| `LevelLoader`, `SpriteFactory` | Mappa costruita nel codice e geometria JSON; texture e sprite. |
+| `LevelLoader`, `SpriteFactory` | Livello JSON tramite `LevelData`; texture e sprite. |
 | `MovableObject`, `CollidableObject`, `DynamicObject`, `StaticObject` | Movimento top-down, broad/narrow phase e collision response. |
 | `Soldier`, `Pathfinding` | State machine e ricerca BFS su griglia. |
 | `Link`, `Sword`, `NPC`, `Trigger`, `Portal` | Attacco, interazione e teletrasporto. |
@@ -39,12 +39,12 @@ flowchart TD
 
 1. `main()` registra `RPGGame`, poi inizializza sprite, loader, audio e font opzionali.
 2. `RPGGame::init()` inserisce `overworld`, HUD e menu iniziale nello stack. Il menu blocca il gioco finché `New Game` non lo rimuove.
-3. `LevelLoader` costruisce la scena `256 x 256`, aggiunge background, NPC, Soldier e Link, poi chiama `loadJson(world, level)` per creare ostacoli, portali e clipper dal `LevelData` già letto da `EditorScene.json`.
+3. `LevelLoader::load("overworld")` legge `levels/overworld.json` con `LevelData` e crea la scena dai parametri di `scene`. `loadJson(world, level)` aggiunge sfondi, personaggi, ostacoli, portali e clipper descritti nel documento.
 4. `RPGGameScene` legge i controlli, aggiorna la scena e usa il quadtree; le classi concrete applicano le regole di movimento, collisione e gameplay.
 
 Le zone fuori dal rettangolo nominale della scena, come la casa raggiunta da un portale, restano possibili perché l'auto-eliminazione degli oggetti è disabilitata e la radice del quadtree è più ampia della mappa. La griglia di `Pathfinding`, invece, è allocata sul rettangolo nominale: i due confini non vanno confusi.
 
-La lettura e la validazione del JSON sono condivise con gli altri prototipi tramite `LevelData`. Il vecchio documento senza blocco `scene` resta supportato; `name` compare soltanto dove serve, come sui portali da collegare. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
+Formato, percorso e caricamento sono uniformi ai due platformer: `levels/<name>.json`, blocco `scene` obbligatorio, `categories` e `objects`. `name` compare soltanto dove serve, come sui portali da collegare. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Percorso consigliato
 
@@ -58,6 +58,7 @@ Per le classi condivise parti da [architettura del core](Core-Architettura), [sc
 
 ## Sorgenti iniziali
 
+- [`levels/overworld.json`](https://github.com/abria/agpunicas/blob/main/ActionRPG/levels/overworld.json)
 - [`RPGGame.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGame.cpp)
 - [`RPGGameScene.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/RPGGameScene.cpp)
 - [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/ActionRPG/LevelLoader.cpp)
