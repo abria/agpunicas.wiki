@@ -40,7 +40,7 @@ Il [diagramma completo delle classi](https://github.com/abria/agpunicas/blob/mai
 3. Il menu è bloccante: finché rimane in cima, la scena di gioco viene disegnata ma non riceve update e input. `New Game` ne richiede la rimozione con `popSceneLater()`.
 4. `Game::run()` passa gli eventi alle scene, aggiorna la simulazione con un semi-fixed timestep tramite `GameScene` e disegna con `Window` e `View`.
 
-`LevelLoader` costruisce il livello nel codice: non interpreta automaticamente un file immagine o JSON. La cartella `levels/` viene copiata accanto all'eseguibile, ma `LevelLoader::load("overworld")` istanzia direttamente terreno, scatole, tubi, nemici, ascensori, Mario e un trigger.
+`LevelLoader::load("overworld")` legge `levels/overworld.json` attraverso `LevelData` e crea la scena con i parametri del documento. `loadJson()` converte le categorie `Static`, `HammerBrother`, `Lift` e `Mario` nelle rispettive entità. Terreno, scatole, tubi, nemici, ascensori e posizione del player sono quindi descritti nel JSON; il piccolo esempio di trigger rimane nel loader come lambda passata a un `Trigger` generico. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Percorso consigliato
 
@@ -52,6 +52,7 @@ Per ritrovare le classi comuni, torna a [scene e oggetti del core](Core-Scene-e-
 
 ## Sorgenti iniziali
 
+- [`CustomPlatformer/levels/overworld.json`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/levels/overworld.json)
 - [`main.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/main.cpp)
 - [`PlatformerGame.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/PlatformerGame.cpp)
 - [`LevelLoader.cpp`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/LevelLoader.cpp)
