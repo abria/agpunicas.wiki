@@ -51,12 +51,17 @@ La rotellina controlla zoom o rotazione in base allo stato. Con `Ctrl` modifica 
 
 ## Formato JSON
 
-Il file contiene la versione del core, l'elenco delle categorie e gli oggetti geometrici:
+Il file contiene la versione del core, la configurazione `scene`, l'elenco delle categorie e gli oggetti geometrici:
 
 ```json
 {
-  "core_version": "3.7.2",
-  "categories": ["Platform", "Enemy", "Portal"],
+  "core_version": "3.7.3",
+  "categories": ["Static"],
+  "scene": {
+    "rect": {"x": 0, "y": 0, "width": 100, "height": 100, "yUp": false},
+    "pixelUnitSize": {"x": 16, "y": 16},
+    "dt": 0.01
+  },
   "objects": [
     {
       "category": 0,
@@ -74,7 +79,7 @@ Il file contiene la versione del core, l'elenco delle categorie e gli oggetti ge
 
 Per un rettangolo ruotato vengono salvati centro, dimensioni e angolo **in gradi**; `LevelData` lo converte in radianti a runtime. Per una spezzata viene salvata la sequenza dei punti. La categoria è sufficiente per la maggior parte degli oggetti: `name` viene omesso quando è vuoto. In ActionRPG rimane, per esempio, sui due portali `A` che il loader deve collegare.
 
-L'esempio mostra il formato geometrico minimo. I platformer richiedono anche `scene`, con dimensioni, pixel per unità e timestep. Formato completo, proprietà dei giochi e campi `backgroundImages`/`overlays` sono descritti in [LevelData e livelli JSON](Core-Livelli-JSON).
+L'esempio mostra la struttura comune dei documenti. `scene` è obbligatorio per tutti e tre i prototipi e contiene dimensioni, pixel per unità e timestep; `view` e `backgroundColor` sono opzionali. Quando crea un nuovo documento, l'editor ricava questi parametri dalla scena di gioco. Formato completo, categorie dei giochi e campi `backgroundImages`/`overlays` sono descritti in [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Dal JSON al gioco
 
@@ -90,7 +95,7 @@ Il core sa che una forma appartiene, per esempio, alla categoria `Portal`, ma no
 
 L'editor aggiorna geometrie, categorie e nomi, conservando campi come `sprite`, `layer`, `range`, `vertical`, configurazione della scena e sfondi. Le proprietà specifiche del gioco si modificano direttamente nel JSON: non c'è un pannello dedicato nell'editor.
 
-In Box2DPlatformer, l'immagine complessiva del terreno è in `backgroundImages`; resta visibile senza diventare un grande rettangolo selezionabile. La polilinea `Terrain` in `objects` rappresenta invece i collider modificabili.
+In Box2DPlatformer, l'immagine complessiva del terreno è in `backgroundImages`; resta visibile senza diventare un grande rettangolo selezionabile. La polilinea `Terrain` in `objects` rappresenta invece i collider modificabili. Anche ActionRPG usa `backgroundImages` per overworld e casa: i collider e gli spawn dei personaggi restano in `objects`.
 
 I JSON caricati sono **copie accanto all'eseguibile**. CMake li ricopia dai sorgenti a ogni build, anche senza modifiche C++. Dopo il salvataggio nell'editor, riporta quindi il file nel progetto prima della build successiva. Ricarica il livello o riavvia il gioco per ricreare le entità con le geometrie modificate.
 
