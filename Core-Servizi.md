@@ -79,9 +79,13 @@ Le tre demo caricano gli shader GPU da `assets/shaders/` accanto all'eseguibile;
 | Effetti sonori | `assets/sounds/` | `Audio` del core |
 | Musica | `assets/musics/` | `Audio` del core |
 | Font | `assets/fonts/` | `Fonts` del core, con `WITH_TTF` |
+| Livelli dei platformer | `levels/<name>.json` | `LevelData` e `LevelLoader` del progetto |
+| Livello ActionRPG | `EditorScene.json` | `LevelData` e `LevelLoader` del progetto |
 | Shader GPU | `assets/shaders/` | `GPUShaderWindow`, con `WITH_SHADERS` |
 
 I `CMakeLists.txt` dei tre progetti contengono comandi `POST_BUILD` con `copy_directory` verso `$<TARGET_FILE_DIR:...>`. Se un asset compare nel repository ma non nel gioco avviato, verifica sia il percorso atteso dal caricatore sia che la copia post-build sia stata eseguita per la configurazione e il target effettivamente lanciati.
+
+Per i JSON dei livelli, i tre progetti usano invece il target `copy_levels`, incluso in ogni build: la copia viene aggiornata anche se il C++ non cambia. L'editor salva la copia accanto all'eseguibile; per conservarne le modifiche, riportala in `levels/` del platformer oppure in `ActionRPG/editor/EditorScene.json` prima della build successiva. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Dipendenze opzionali
 
