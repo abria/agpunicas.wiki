@@ -6,7 +6,7 @@ Questa pagina parte dal ponte tra [body Box2D e oggetti del core](Box2DPlatforme
 
 `Player` deriva da `DynamicObject` e crea una **capsule shape** all'interno del proprio rettangolo orientato. Imposta densità, attrito, restituzione, eventi di contatto e filtro `Player` contro `Enemy`, `Static` e `Kinematic`. Blocca la rotazione intorno a Z con i `motionLocks`, così i contatti non lo fanno ribaltare. La shape fisica e l'immagine non hanno necessariamente gli stessi margini.
 
-Le frecce invocano `move()`, che applica una forza orizzontale. Il salto invoca `jump()`, che applica un impulso verso Y positivo soltanto quando `DynamicObject::onGround()` vede almeno un contatto valido. `D` avvia un dash di mezzo secondo: finché `_dashing` è vero, `Player::update()` applica una forza aggiuntiva nella direzione ricordata. `F` crea un proiettile `Fire` nella posizione del player, diretto verso l'ultima direzione orizzontale non nulla.
+A ogni passo fisico, `PlatformerGameScene::updatePhysicsControls()` traduce le frecce in `move()`, che applica una forza orizzontale. Il salto invoca `jump()`, che applica un impulso verso Y positivo soltanto quando `DynamicObject::onGround()` vede almeno un contatto valido. `D` avvia un dash di mezzo secondo: finché `_dashing` è vero, `Player::update()` applica una forza aggiuntiva nella direzione ricordata. `F` crea un proiettile `Fire` nella posizione del player, diretto verso l'ultima direzione orizzontale non nulla.
 
 `Z` cambia `_running` e `_xVelMax` tra 5 e 10, oltre a influire sulla scelta dell'animazione. **Nel codice attuale il blocco di clipping della velocità in `DynamicObject::update()` è commentato**: il nuovo valore di `_xVelMax` non impone da solo un limite fisico alla corsa. È un esempio utile di differenza tra stato di gameplay e effetto realmente applicato al corpo.
 
@@ -14,7 +14,9 @@ Lo sprite passa tra idle, walk, jump e dash in base allo stato e ai contatti; du
 
 ## Terreno e pendenze
 
-`Terrain::TerrainSequence()` parte da un punto e da una lista di incrementi, costruendo un segmento `Terrain` per ogni coppia di punti successivi. Ogni `Terrain` è uno `StaticObject` rettangolare sottile, ruotato secondo la linea; il costruttore marca le pendenze quando l'angolo è diverso da zero. `normal()` restituisce una normale geometrica della superficie.
+Nel livello JSON, `Terrain` è una `multiline`: `LevelLoader::loadJson()` ne legge i punti tramite `LevelData` e costruisce un `Terrain` per ogni coppia successiva che forma un segmento valido. Ogni `Terrain` è uno `StaticObject` rettangolare sottile, ruotato secondo la linea; il costruttore marca le pendenze quando l'angolo è diverso da zero. `normal()` restituisce una normale geometrica della superficie. L'helper `Terrain::TerrainSequence()` rimane disponibile per costruzioni da codice, ma il livello incluso usa la polilinea.
+
+La grafica `fg_ground` è separata in `backgroundImages`, così nell'editor non copre i collider con una grande regione selezionabile.
 
 Quando `onGround()` è vero, `Player::update()` esegue un raycast verso il basso con `b2World_CastRayClosest()`. Se la shape colpita appartiene a un `Terrain` inclinato, calcola una forza tangenziale per compensare la componente della gravità lungo la pendenza. Questo trattamento serve alla sensazione del movimento sulle rampe; non sostituisce il contatto fisico Box2D. Il raycast aiuta inoltre a scegliere un terreno quando il player tocca segmenti adiacenti.
 
@@ -27,7 +29,7 @@ Quando `onGround()` è vero, `Player::update()` esegue un raycast verso il basso
 | `Slime` | `Enemy` dinamico con shape poligonale. | Il clic destro ne crea uno; usa animazione e categoria di collisione `Enemy`. |
 | `Fire` | Body dinamico con shape rettangolare arrotondata. | Nasce premendo `F`; non subisce gravità, ha velocità iniziale, colpisce la categoria `Enemy` e viene eliminato dopo tre secondi. |
 
-I valori `-1` e `1` passati ai due `Gear` nel `LevelLoader` sono **layer di rendering**, non versi di rotazione: `Gear` imposta per entrambi la stessa velocità angolare `-0.5`. Gli sprite e i layer decidono cosa appare davanti o dietro, le shape decidono i contatti.
+I valori `-1` e `1` dei campi `layer` dei due `Gear` nel JSON sono **layer di rendering**, non versi di rotazione: `Gear` imposta per entrambi la stessa velocità angolare `-0.5`. Il costruttore di `Gear` richiede autonomamente lo sprite `gear` alla factory. Gli sprite e i layer decidono cosa appare davanti o dietro, le shape decidono i contatti.
 
 ## Danno e durata degli oggetti
 
@@ -35,7 +37,7 @@ I valori `-1` e `1` passati ai due `Gear` nel `LevelLoader` sono **layer di rend
 
 Un dettaglio da leggere con attenzione: `Enemy::collision()` nel codice attuale non controlla `begin` prima di reagire e non richiama `DynamicObject::collision()`. Non va quindi assunto che un nemico mantenga l'insieme dei contatti col terreno come il player, né che la reazione al proiettile sia esplicitamente limitata al solo evento di ingresso. `Player` non implementa un proprio handler di danno: l'interazione nemico/giocatore non è completata in questo esempio.
 
-`Trigger` è un'altra possibilità di gameplay: osserva un `RigidObject` e chiama una funzione all'ingresso nella propria sensor shape. La classe è pronta, ma non fa parte del livello `level0` costruito dal loader.
+`Trigger` è un'altra possibilità di gameplay: osserva un `RigidObject` ed esegue il task `std::function<void()>` ricevuto dal chiamante all'ingresso nella propria sensor shape. La classe è pronta, ma non fa parte del livello `level0` costruito dal loader.
 
 ## Percorso di prova
 
