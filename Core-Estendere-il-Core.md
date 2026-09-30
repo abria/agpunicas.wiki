@@ -12,7 +12,7 @@ Prima di creare una `GameScene`, deve esistere il `Game`: il costruttore della s
 
 Deriva da `GameScene` per stabilire dimensioni della mappa, `pixelUnitSize` e intervallo `_dt`. Usa `updateControls()` per i comandi continui (in Box2DPlatformer le forze sono applicate da `updatePhysicsControls()` a ogni passo fisico), `event()` per quelli discreti e, soltanto se serve, `updateWorld()` o `updateCamera()` per modificare il comportamento standard. Se ridefinisci `event()` o `update()`, valuta la chiamata alla versione base: altrimenti perdi inoltro ai viewport, scheduler, overlay o simulazione.
 
-I `LevelLoader` degli esempi costruiscono la scena di gioco e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. `load()` legge il file tramite `LevelData` e crea la scena; `loadJson(world, level)` interpreta categorie e proprietà. Questa separazione è comune ai tre prototipi. I loader appartengono ai progetti, mentre `LevelData` è nel core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
+I `LevelLoader` degli esempi costruiscono la scena di gioco e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. `load()` legge il file tramite `LevelData` e crea la scena; `loadJson(world, level)` interpreta categorie e proprietà. Questa separazione è comune ai quattro prototipi. I loader appartengono ai progetti, mentre `LevelData` è nel core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
 
 ## 3. Aggiungi un oggetto
 
