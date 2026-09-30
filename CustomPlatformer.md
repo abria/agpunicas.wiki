@@ -31,7 +31,7 @@ flowchart TD
 
 Il progetto non è una libreria fisica generale: i parametri e le risposte alle collisioni sono pensati per questo esempio. `CollidableObject` fornisce il meccanismo riusabile **dentro il progetto**, mentre Mario, nemici e piattaforme definiscono comportamenti specifici.
 
-Il [diagramma completo delle classi](https://github.com/abria/agpunicas/blob/main/classdiagram_CustomPlatformer.png) affianca questa mappa semplificata.
+Il [diagramma completo delle classi](CustomPlatformer-Diagramma-delle-classi) affianca questa mappa semplificata.
 
 ## Dal `main()` al gioco
 
@@ -48,7 +48,7 @@ Il [diagramma completo delle classi](https://github.com/abria/agpunicas/blob/mai
 2. [Movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni): integrazione, collider locali, CCD, AABB e notifiche.
 3. [Entità e gameplay](CustomPlatformer-Entita-e-Gameplay): Mario, nemici, piattaforme, trigger, attacco e game over.
 
-Per ritrovare le classi comuni, torna a [scene e oggetti del core](Core-Scene-e-Oggetti) e [rendering](Core-Rendering). Il confronto con [Box2DPlatformer](Box2DPlatformer) rende evidente quali responsabilità passano a un motore fisico esterno.
+Per ritrovare le classi comuni, torna a [scene e oggetti del core](Core-Scene-e-Oggetti) e [rendering](Core-Rendering). Per aggiungere rampe e scivolamento alla fisica personalizzata, prosegui con [CustomPlatformerSlopes](CustomPlatformerSlopes). Il confronto con [Box2DPlatformer](Box2DPlatformer) rende evidente quali responsabilità passano a un motore fisico esterno.
 
 ## Sorgenti iniziali
 
