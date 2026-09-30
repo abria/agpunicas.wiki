@@ -4,6 +4,13 @@ Questa wiki accompagna lo studio di **agpunicas**, un framework didattico per vi
 
 L'obiettivo non è sostituire la lettura del codice, ma offrire una mappa: quali responsabilità ha ogni modulo, come collaborano le classi e dove inserire il codice specifico di un gioco. Ogni pagina collega le spiegazioni alle classi da leggere: usa la wiki per orientarti e il sorgente per verificare i dettagli.
 
+## utils: le convenzioni da conoscere
+
+Due guide pratiche alle utilità condivise:
+
+- [Geometria e collisioni](Utils-Geometria): scelta dei tipi, coordinate, angoli e uso corretto dei test geometrici.
+- [Autotiling e spritesheet](Utils-Autotiling): preparazione delle immagini, colori delle maschere e verifica dei fotogrammi estratti.
+
 ## Percorso consigliato
 
 1. [Panoramica del core](Core)
