@@ -4,6 +4,8 @@ Questo esempio conserva la struttura del [core](Core), ma affida la simulazione 
 
 ![Schermata di Box2DPlatformer](https://raw.githubusercontent.com/abria/agpunicas/main/demo_Box2DPlatformer.png)
 
+Il [diagramma completo delle classi](Box2DPlatformer-Diagramma-delle-classi) è raccolto in una pagina dedicata.
+
 ## Mappa del progetto
 
 ```mermaid
