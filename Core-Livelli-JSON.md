@@ -1,6 +1,6 @@
 # LevelData e livelli JSON
 
-I livelli usano il formato del level editor: `categories` contiene i nomi delle categorie e `objects` le regioni da convertire in oggetti di gioco. `LevelData` legge e valida il documento, converte le geometrie e applica le impostazioni della scena. Nei tre prototipi `LevelLoader::load()` legge il documento e crea la scena; `loadJson()` riceve la scena e il `LevelData` già letto, poi crea gli oggetti specifici del gioco.
+I livelli usano il formato del level editor: `categories` contiene i nomi delle categorie e `objects` le regioni da convertire in oggetti di gioco. `LevelData` legge e valida il documento, converte le geometrie e applica le impostazioni della scena. Nei quattro prototipi `LevelLoader::load()` legge il documento e crea la scena; `loadJson()` riceve la scena e il `LevelData` già letto, poi crea gli oggetti specifici del gioco.
 
 I livelli inclusi sono:
 
@@ -8,7 +8,7 @@ I livelli inclusi sono:
 - `Box2DPlatformer/levels/level0.json`
 - `ActionRPG/levels/overworld.json`
 
-Tutti e tre i prototipi caricano `levels/<name>.json` dalla cartella dell'eseguibile e usano lo stesso formato: `scene`, `categories` e `objects`. Nuovi file possono essere caricati passando il loro nome a `LevelLoader::load()`. Cambiano le categorie e le proprietà specifiche del gioco, non la struttura del documento.
+Tutti e quattro i prototipi caricano `levels/<name>.json` dalla cartella dell'eseguibile e usano lo stesso formato: `scene`, `categories` e `objects`. Nuovi file possono essere caricati passando il loro nome a `LevelLoader::load()`. Cambiano le categorie e le proprietà specifiche del gioco, non la struttura del documento.
 
 ## Responsabilità e caricamento
 
@@ -45,7 +45,7 @@ Il core non istanzia Mario, Link o un body Box2D. Non serve aggiungere un metodo
 | `multiline(json)` | Converte il contenuto del campo `multiline` in punti. |
 | `save(path, json)` | Valida il documento e lo scrive su disco. |
 
-I tre prototipi usano questo schema in `load()` (ActionRPG istanzia `RPGGameScene` al posto di `PlatformerGameScene`):
+I quattro prototipi usano questo schema in `load()` (ActionRPG istanzia `RPGGameScene` al posto di `PlatformerGameScene`):
 
 ```cpp
 Scene* LevelLoader::load(const std::string& name)
@@ -97,7 +97,7 @@ Anche ActionRPG descrive nel JSON la scena, le immagini di sfondo e gli spawn di
 }
 ```
 
-`scene` è obbligatorio in tutti e tre i prototipi e contiene `rect`, `pixelUnitSize` e `dt`. `backgroundColor` (RGBA) e `view` sono opzionali. `dt` è il passo fisico in secondi: `0.01` corrisponde a 100 passi al secondo di tempo simulato, indipendentemente dal refresh del monitor. `core_version` è un metadato scritto dall'editor, non un selettore di formato.
+`scene` è obbligatorio in tutti e quattro i prototipi e contiene `rect`, `pixelUnitSize` e `dt`. `backgroundColor` (RGBA) e `view` sono opzionali. `dt` è il passo fisico in secondi: `0.01` corrisponde a 100 passi al secondo di tempo simulato, indipendentemente dal refresh del monitor. `core_version` è un metadato scritto dall'editor, non un selettore di formato.
 
 Ogni oggetto ha `category` (indice in `categories`) e una sola geometria:
 
@@ -115,6 +115,11 @@ Ogni oggetto ha `category` (indice in `categories`) e una sola geometria:
 | CustomPlatformer / `HammerBrother` | Rettangolo del personaggio | `layer`; la posizione viene convertita nello spawn atteso dal costruttore |
 | CustomPlatformer / `Lift` | Rettangolo allineato agli assi | `vertical` (default true), `range` (default 3), `layer`; il costruttore richiede lo sprite `platform` |
 | CustomPlatformer / `Mario` | Rettangolo del personaggio | `layer`; deve essere presente esattamente un Mario |
+| CustomPlatformerSlopes / `Slope` | Rettangolo allineato agli assi, `yUp: false` | `risesRight` (default `true`), `color` RGBA, `layer` (default 1); triangolo statico senza sprite |
+| CustomPlatformerSlopes / `Platform` | `multiline` con segmenti orizzontali | `layer`; piattaforma attraversabile dai lati e dal basso |
+| CustomPlatformerSlopes / `Block`, `Brick`, `Wood` | Rettangolo dello spawn | `content`: stringa vuota, `coin`, `powerup`, `life` o `starman`; `layer` |
+| CustomPlatformerSlopes / `Static`, `Pipe`, `Lift` | Rettangolo allineato agli assi, `yUp: false` | `sprite`, `color`, `layer`; per `Lift` anche `vertical` e `range` positivo |
+| CustomPlatformerSlopes / `Mario`, `Goomba`, `Coin` | Rettangolo del personaggio o oggetto | Posizione di spawn e `layer`; esattamente un Mario |
 | Box2DPlatformer / `Renderable` | `rect` o `rotRect` | `sprite` opzionale, `layer`; decorazione senza fisica |
 | Box2DPlatformer / `Terrain` | `multiline` | `layer`; un collider per segmento, la grafica del terreno è in `backgroundImages` |
 | Box2DPlatformer / `Static` | `rect` o `rotRect` | `sprite` opzionale, `layer` |
@@ -132,13 +137,15 @@ Ogni oggetto ha `category` (indice in `categories`) e una sola geometria:
 
 I personaggi mantengono dimensioni e collider definiti dalle rispettive classi; il rettangolo nell'editor ne determina la posizione. CustomPlatformer supporta rettangoli allineati agli assi: rotazioni e polilinee richiederebbero un supporto fisico aggiuntivo e vengono segnalate come errori.
 
+In CustomPlatformerSlopes le rampe sono descritte dal rettangolo che le delimita e da `risesRight`; il loader costruisce la classe `Slope`. I segmenti di `Platform` devono essere orizzontali. La scena e i rettangoli usano `yUp: false`; non sono supportate rampe mobili o ruotate. L’editor conserva `risesRight`, `color` e `content`, che si impostano nel JSON. Vedi [Scena e risorse di CustomPlatformerSlopes](CustomPlatformerSlopes-Scena-e-Risorse).
+
 In ActionRPG, `Static` e `Bush` creano collider `StaticObject`, `Clipper` crea una maschera di rendering e `Portal` crea un portale da collegare tramite `name`. Le polilinee vengono convertite in segmenti statici. Le categorie `NPC`, `Soldier` e `Link` definiscono gli spawn dei personaggi; `Soldier` legge anche `patrolRect`. Dimensioni fisiche, sprite, dialoghi e comportamento restano nelle rispettive classi. Vedi [Scena e risorse di ActionRPG](ActionRPG-Scena-e-Risorse).
 
-Il trigger di CustomPlatformer è un esempio hardcoded nel loader: dopo aver creato Mario e gli ascensori, viene istanziato in `RectF(1, -12, 0.5f, 13)` passando il giocatore e una lambda che alterna lo stato `freezed` degli ascensori. `Trigger` resta generico e riceve un task `std::function<void()>`, come negli altri due prototipi. In CustomPlatformer il task viene eseguito all'ingresso e all'uscita dell'oggetto osservato; in Box2DPlatformer e ActionRPG soltanto all'ingresso, secondo il comportamento originale. Il trigger di esempio non è una regione del JSON e non richiede ID, azioni o riferimenti da risolvere.
+Il trigger di CustomPlatformer è un esempio hardcoded nel loader: dopo aver creato Mario e gli ascensori, viene istanziato in `RectF(1, -12, 0.5f, 13)` passando il giocatore e una lambda che alterna lo stato `freezed` degli ascensori. `Trigger` resta generico e riceve un task `std::function<void()>`, come negli altri prototipi. In CustomPlatformer il task viene eseguito all'ingresso e all'uscita dell'oggetto osservato; in Box2DPlatformer e ActionRPG soltanto all'ingresso, secondo il comportamento originale. Il trigger di esempio non è una regione del JSON e non richiede ID, azioni o riferimenti da risolvere.
 
 Le classi specifiche scelgono lo sprite nel proprio costruttore. Il campo `sprite` rimane per gli oggetti generici, come `StaticObject` e `RenderableObject`, e per le immagini di sfondo.
 
-In Box2DPlatformer e ActionRPG le immagini fisse del mondo sono nell'array principale `backgroundImages`: il terreno del platformer, oppure l'overworld e la casa di Link. Per esempio:
+In CustomPlatformerSlopes, Box2DPlatformer e ActionRPG le immagini fisse del mondo sono nell’array principale `backgroundImages`: rispettivamente lo sfondo di `1-1`, il terreno del platformer e le mappe di Link. Per esempio:
 
 ```json
 {
@@ -148,7 +155,7 @@ In Box2DPlatformer e ActionRPG le immagini fisse del mondo sono nell'array princ
 }
 ```
 
-Queste immagini non hanno categoria né nome; accettano `rect` o `rotRect`, uno `sprite` e un `layer` (default -1). Restano visibili nel gioco e nell'editor, senza generare rettangoli modificabili che coprano i collider. Il profilo fisico del terreno rimane una `multiline` di categoria `Terrain` in `objects`.
+Queste immagini non hanno categoria né nome; accettano `rect` o `rotRect`, uno `sprite` e un `layer` (default -1 in Box2DPlatformer e ActionRPG, 0 in CustomPlatformerSlopes). Restano visibili nel gioco e nell'editor, senza generare rettangoli modificabili che coprano i collider. Il profilo fisico del terreno rimane una `multiline` di categoria `Terrain` in `objects`.
 
 In Box2DPlatformer gli sfondi e gli effetti con parallasse sono nell'array principale `overlays`, nell'ordine di disegno:
 
@@ -177,14 +184,15 @@ File mancanti, documenti malformati, categorie fuori intervallo e geometrie non 
 
 `LevelData` controlla che le categorie siano un array non vuoto di stringhe, gli indici siano validi e ogni oggetto contenga una sola geometria. Verifica coordinate finite, rettangoli validi, polilinee con almeno due punti e il blocco obbligatorio `scene` (`dt` positivo, unità positive intere, colore RGBA valido).
 
-Le regole specifiche restano nei loader: categoria supportata, sprite esistente, presenza di un solo giocatore in ciascun prototipo, intervallo positivo di un `Lift`, nome dei portali. `backgroundImages` è interpretato dai loader di Box2DPlatformer e ActionRPG; `overlays` dal loader di Box2DPlatformer. `LevelData` conserva questi dati senza creare automaticamente oggetti grafici.
+Le regole specifiche restano nei loader: categoria supportata, sprite esistente, presenza di un solo giocatore in ciascun prototipo, intervallo positivo di un `Lift`, nome dei portali. `backgroundImages` è interpretato dai loader di CustomPlatformerSlopes, Box2DPlatformer e ActionRPG; `overlays` dal loader di Box2DPlatformer. `LevelData` conserva questi dati senza creare automaticamente oggetti grafici.
 
 ## Sorgenti e pagine collegate
 
 - [`LevelData.h`](https://github.com/abria/agpunicas/blob/main/core/LevelData.h) e [`LevelData.cpp`](https://github.com/abria/agpunicas/blob/main/core/LevelData.cpp)
 - [`core/levels.md`](https://github.com/abria/agpunicas/blob/main/core/levels.md)
 - [`CustomPlatformer/levels/overworld.json`](https://github.com/abria/agpunicas/blob/main/CustomPlatformer/levels/overworld.json)
+- [`CustomPlatformerSlopes/levels/1-1.json`](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/levels/1-1.json)
 - [`Box2DPlatformer/levels/level0.json`](https://github.com/abria/agpunicas/blob/main/Box2DPlatformer/levels/level0.json)
 - [`ActionRPG/levels/overworld.json`](https://github.com/abria/agpunicas/blob/main/ActionRPG/levels/overworld.json)
 
-Per lavorare sulle geometrie, prosegui con [Editor dei livelli](Core-Editor). Per seguire la creazione delle entità, leggi le pagine scena e risorse di [CustomPlatformer](CustomPlatformer-Scena-e-Risorse), [Box2DPlatformer](Box2DPlatformer-Scena-e-Risorse) e [ActionRPG](ActionRPG-Scena-e-Risorse).
+Per lavorare sulle geometrie, prosegui con [Editor dei livelli](Core-Editor). Per seguire la creazione delle entità, leggi le pagine scena e risorse di [CustomPlatformer](CustomPlatformer-Scena-e-Risorse), [CustomPlatformerSlopes](CustomPlatformerSlopes-Scena-e-Risorse), [Box2DPlatformer](Box2DPlatformer-Scena-e-Risorse) e [ActionRPG](ActionRPG-Scena-e-Risorse).
