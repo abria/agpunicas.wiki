@@ -5,6 +5,7 @@ I livelli usano il formato del level editor: `categories` contiene i nomi delle 
 I livelli inclusi sono:
 
 - `CustomPlatformer/levels/overworld.json`
+- `CustomPlatformerSlopes/levels/1-1.json`
 - `Box2DPlatformer/levels/level0.json`
 - `ActionRPG/levels/overworld.json`
 
@@ -155,7 +156,7 @@ In CustomPlatformerSlopes, Box2DPlatformer e ActionRPG le immagini fisse del mon
 }
 ```
 
-Queste immagini non hanno categoria né nome; accettano `rect` o `rotRect`, uno `sprite` e un `layer` (default -1 in Box2DPlatformer e ActionRPG, 0 in CustomPlatformerSlopes). Restano visibili nel gioco e nell'editor, senza generare rettangoli modificabili che coprano i collider. Il profilo fisico del terreno rimane una `multiline` di categoria `Terrain` in `objects`.
+Queste immagini non hanno categoria né nome; accettano `rect` o `rotRect` nei limiti geometrici del prototipo, uno `sprite` e un `layer` (default -1 in Box2DPlatformer e ActionRPG, 0 in CustomPlatformerSlopes). Restano visibili nel gioco e nell'editor, senza generare rettangoli modificabili che coprano i collider. In Box2DPlatformer il profilo fisico del terreno rimane una `multiline` di categoria `Terrain` in `objects`.
 
 In Box2DPlatformer gli sfondi e gli effetti con parallasse sono nell'array principale `overlays`, nell'ordine di disegno:
 
