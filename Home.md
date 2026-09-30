@@ -22,11 +22,12 @@ L'obiettivo non è sostituire la lettura del codice, ma offrire una mappa: quali
 
 ## Esempi di gioco
 
-I tre esempi condividono il core, ma implementano regole differenti. Ognuno ha un percorso di lettura dettagliato:
+I quattro esempi condividono il core, ma implementano regole differenti. Ognuno ha un percorso di lettura dettagliato:
 
 1. [CustomPlatformer](CustomPlatformer): fisica e collisioni personalizzate. Prosegui con [scena e risorse](CustomPlatformer-Scena-e-Risorse), [movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni) ed [entità e gameplay](CustomPlatformer-Entita-e-Gameplay).
-2. [Box2DPlatformer](Box2DPlatformer): platform con simulazione Box2D 3.x. Prosegui con [scena e risorse](Box2DPlatformer-Scena-e-Risorse), [world, body e contatti](Box2DPlatformer-Corpi-e-Contatti) ed [entità e gameplay](Box2DPlatformer-Entita-e-Gameplay).
-3. [ActionRPG](ActionRPG): gioco con vista dall'alto, collisioni personalizzate, AI e interfaccia. Prosegui con [scena e risorse](ActionRPG-Scena-e-Risorse), [movimento e collisioni](ActionRPG-Movimento-e-Collisioni), [pathfinding e NPC](ActionRPG-Pathfinding-e-NPC), [Link e gameplay](ActionRPG-Link-e-Gameplay) e [UI e portali](ActionRPG-UI-e-Portali).
+2. [CustomPlatformerSlopes](CustomPlatformerSlopes): platform ispirato a Super Mario Bros 3, con rampe, scivolamento e piattaforme attraversabili. Prosegui con [scena e risorse](CustomPlatformerSlopes-Scena-e-Risorse), [movimento e collisioni](CustomPlatformerSlopes-Movimento-e-Collisioni) ed [entità e gameplay](CustomPlatformerSlopes-Entita-e-Gameplay).
+3. [Box2DPlatformer](Box2DPlatformer): platform con simulazione Box2D 3.x. Prosegui con [scena e risorse](Box2DPlatformer-Scena-e-Risorse), [world, body e contatti](Box2DPlatformer-Corpi-e-Contatti) ed [entità e gameplay](Box2DPlatformer-Entita-e-Gameplay).
+4. [ActionRPG](ActionRPG): gioco con vista dall'alto, collisioni personalizzate, AI e interfaccia. Prosegui con [scena e risorse](ActionRPG-Scena-e-Risorse), [movimento e collisioni](ActionRPG-Movimento-e-Collisioni), [pathfinding e NPC](ActionRPG-Pathfinding-e-NPC), [Link e gameplay](ActionRPG-Link-e-Gameplay) e [UI e portali](ActionRPG-UI-e-Portali).
 
 ## Come leggere il progetto
 
@@ -51,11 +52,15 @@ Game -> Scene/GameScene -> Object
 
 Le due catene condividono la scena ma rispondono a domande diverse: **cosa succede?** e **cosa viene mostrato?**. Le pagine seguenti le seguono nell'ordine in cui è utile studiarle.
 
-## Diagramma delle classi
+## Diagrammi delle classi
 
-![Diagramma delle classi del core](https://raw.githubusercontent.com/abria/agpunicas/main/classdiagram_Core.png)
+Ogni modulo ha una pagina dedicata, raggiungibile anche dal menu laterale:
 
-Il diagramma è utile come indice visivo. Per capire il comportamento a runtime conviene seguire prima il game loop e poi il percorso `Game -> Scene -> View -> RenderableObject -> Sprite`.
+- [Core](Core-Diagramma-delle-classi)
+- [CustomPlatformer](CustomPlatformer-Diagramma-delle-classi)
+- [CustomPlatformerSlopes](CustomPlatformerSlopes-Diagramma-delle-classi)
+- [Box2DPlatformer](Box2DPlatformer-Diagramma-delle-classi)
+- [ActionRPG](ActionRPG-Diagramma-delle-classi)
 
 ## Collegamenti
 
