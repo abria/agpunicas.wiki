@@ -2,6 +2,11 @@
 
 - [Home](Home)
 
+## utils
+
+- [Geometria e collisioni](Utils-Geometria)
+- [Autotiling e spritesheet](Utils-Autotiling)
+
 ## Core
 
 - [Panoramica](Core)
