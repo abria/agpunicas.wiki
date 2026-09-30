@@ -17,6 +17,8 @@ Il `core` è lo strato comune usato dai progetti agpunicas. Gestisce il ciclo de
 | Strumenti | `EditorScene`, `EditorUI`, `EditableObject` | Editor visuale e persistenza JSON dei livelli. |
 | Post-processing | `CPUShaderWindow`, `GPUShaderWindow` | Effetti applicati al frame completo. |
 
+Il [diagramma completo delle classi](Core-Diagramma-delle-classi) è disponibile in una pagina dedicata, raggiungibile anche dal menu laterale.
+
 ## Relazioni essenziali
 
 ```mermaid
@@ -44,7 +46,7 @@ La distinzione più importante è questa:
 
 ## Dal progetto al primo frame
 
-Nei tre esempi, `main()` registra una sottoclasse di `Game`, inizializza le risorse necessarie, chiama `init()` e infine `run()`. `init()` costruisce la scena di gioco e la inserisce nello stack. Un oggetto creato con una `Scene*` si registra automaticamente nella scena; questa lo trasferisce nel proprio contenitore all'aggiornamento successivo. La finestra e il renderer SDL sono già disponibili quando vengono inizializzate le factory di sprite.
+Nei quattro esempi, `main()` registra una sottoclasse di `Game`, inizializza le risorse necessarie, chiama `init()` e infine `run()`. `init()` costruisce la scena di gioco e la inserisce nello stack. Un oggetto creato con una `Scene*` si registra automaticamente nella scena; questa lo trasferisce nel proprio contenitore all'aggiornamento successivo. La finestra e il renderer SDL sono già disponibili quando vengono inizializzate le factory di sprite.
 
 L'ordine di studio suggerito è: [`Game`](Core-Architettura), [eventi](Core-Input-e-Eventi), [`Scene` e `Object`](Core-Scene-e-Oggetti), [`View`](Core-Rendering), [`Sprite`](Core-Sprite-e-Testo). In seguito affronta [overlay e UI](Core-UI-e-Overlay), [quadtree](Core-Quadtree) e [risorse](Core-Servizi).
 
