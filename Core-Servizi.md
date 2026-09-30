@@ -24,7 +24,10 @@ Le istanze vengono create al primo accesso e devono essere distrutte con `uninst
 ```text
 assets/sounds/*.wav
 assets/musics/*.wav
+assets/musics/*.mp3
 ```
+
+Le musiche MP3 sono usate anche da CustomPlatformerSlopes. Se esistono un WAV e un MP3 con lo stesso nome, viene preferito il WAV.
 
 L'identificatore usato dal codice deriva dal nome del file. I suoni dispongono di più tracce, così lo stesso effetto può sovrapporsi a sé stesso; la musica usa invece una traccia dedicata.
 
@@ -71,7 +74,7 @@ Per rispettare questo contratto, i progetti copiano gli asset accanto all'esegui
 
 Le `SpriteFactory` dei progetti leggono invece la cartella `sprites/` accanto all'eseguibile; altri contenuti, come livelli o shader, mantengono cartelle proprie. Il principio resta lo stesso: il riferimento è **la directory dell'eseguibile**, non la directory corrente da cui si lancia il programma.
 
-Le tre demo caricano gli shader GPU da `assets/shaders/` accanto all'eseguibile; CMake copia i formati precompilati dalla cartella condivisa `postprocessing/assets/shaders/`.
+CustomPlatformer, Box2DPlatformer e ActionRPG caricano gli shader GPU da `assets/shaders/` accanto all'eseguibile; CMake copia i formati precompilati dalla cartella condivisa `postprocessing/assets/shaders/`.
 
 | Risorsa | Percorso tipico accanto all'eseguibile | Caricatore |
 | --- | --- | --- |
@@ -79,12 +82,12 @@ Le tre demo caricano gli shader GPU da `assets/shaders/` accanto all'eseguibile;
 | Effetti sonori | `assets/sounds/` | `Audio` del core |
 | Musica | `assets/musics/` | `Audio` del core |
 | Font | `assets/fonts/` | `Fonts` del core, con `WITH_TTF` |
-| Livelli dei tre prototipi | `levels/<name>.json` | `LevelData` e `LevelLoader` del progetto |
+| Livelli dei quattro prototipi | `levels/<name>.json` | `LevelData` e `LevelLoader` del progetto |
 | Shader GPU | `assets/shaders/` | `GPUShaderWindow`, con `WITH_SHADERS` |
 
-I `CMakeLists.txt` dei tre progetti contengono comandi `POST_BUILD` con `copy_directory` verso `$<TARGET_FILE_DIR:...>`. Se un asset compare nel repository ma non nel gioco avviato, verifica sia il percorso atteso dal caricatore sia che la copia post-build sia stata eseguita per la configurazione e il target effettivamente lanciati.
+I `CMakeLists.txt` dei quattro progetti contengono comandi `POST_BUILD` con `copy_directory` verso `$<TARGET_FILE_DIR:...>`. Se un asset compare nel repository ma non nel gioco avviato, verifica sia il percorso atteso dal caricatore sia che la copia post-build sia stata eseguita per la configurazione e il target effettivamente lanciati.
 
-Per i JSON dei livelli, i tre progetti usano invece il target `copy_levels`, incluso in ogni build: la copia viene aggiornata anche se il C++ non cambia. L'editor salva la copia accanto all'eseguibile; per conservarne le modifiche, riportala in `levels/` del rispettivo progetto prima della build successiva. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
+Per i JSON dei livelli, i quattro progetti usano invece il target `copy_levels`, incluso in ogni build: la copia viene aggiornata anche se il C++ non cambia. L'editor salva la copia accanto all'eseguibile; per conservarne le modifiche, riportala in `levels/` del rispettivo progetto prima della build successiva. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Dipendenze opzionali
 
