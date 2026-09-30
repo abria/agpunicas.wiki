@@ -5,6 +5,7 @@
 ## Core
 
 - [Panoramica](Core)
+- [Diagramma delle classi](Core-Diagramma-delle-classi)
 - [Architettura e game loop](Core-Architettura)
 - [Input ed eventi](Core-Input-e-Eventi)
 - [Scene e oggetti](Core-Scene-e-Oggetti)
@@ -23,13 +24,23 @@
 ### CustomPlatformer
 
 - [Panoramica](CustomPlatformer)
+- [Diagramma delle classi](CustomPlatformer-Diagramma-delle-classi)
 - [Scena e risorse](CustomPlatformer-Scena-e-Risorse)
 - [Movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni)
 - [Entità e gameplay](CustomPlatformer-Entita-e-Gameplay)
 
+### CustomPlatformerSlopes
+
+- [Panoramica](CustomPlatformerSlopes)
+- [Diagramma delle classi](CustomPlatformerSlopes-Diagramma-delle-classi)
+- [Scena e risorse](CustomPlatformerSlopes-Scena-e-Risorse)
+- [Movimento e collisioni](CustomPlatformerSlopes-Movimento-e-Collisioni)
+- [Entità e gameplay](CustomPlatformerSlopes-Entita-e-Gameplay)
+
 ### Box2DPlatformer
 
 - [Panoramica](Box2DPlatformer)
+- [Diagramma delle classi](Box2DPlatformer-Diagramma-delle-classi)
 - [Scena e risorse](Box2DPlatformer-Scena-e-Risorse)
 - [World, body e contatti](Box2DPlatformer-Corpi-e-Contatti)
 - [Entità e gameplay](Box2DPlatformer-Entita-e-Gameplay)
@@ -37,6 +48,7 @@
 ### ActionRPG
 
 - [Panoramica](ActionRPG)
+- [Diagramma delle classi](ActionRPG-Diagramma-delle-classi)
 - [Scena e risorse](ActionRPG-Scena-e-Risorse)
 - [Movimento e collisioni](ActionRPG-Movimento-e-Collisioni)
 - [Pathfinding e NPC](ActionRPG-Pathfinding-e-NPC)
