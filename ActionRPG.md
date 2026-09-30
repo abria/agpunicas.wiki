@@ -44,7 +44,7 @@ flowchart TD
 
 Le zone fuori dal rettangolo nominale della scena, come la casa raggiunta da un portale, restano possibili perché l'auto-eliminazione degli oggetti è disabilitata e la radice del quadtree è più ampia della mappa. La griglia di `Pathfinding`, invece, è allocata sul rettangolo nominale: i due confini non vanno confusi.
 
-Formato, percorso e caricamento sono uniformi ai due platformer: `levels/<name>.json`, blocco `scene` obbligatorio, `categories` e `objects`. `name` compare soltanto dove serve, come sui portali da collegare. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
+Formato, percorso e caricamento sono uniformi ai tre platformer: `levels/<name>.json`, blocco `scene` obbligatorio, `categories` e `objects`. `name` compare soltanto dove serve, come sui portali da collegare. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Percorso consigliato
 
@@ -54,7 +54,7 @@ Formato, percorso e caricamento sono uniformi ai due platformer: `levels/<name>.
 4. [Link e gameplay](ActionRPG-Link-e-Gameplay): movimento, spada, interazione e limiti dell'esempio.
 5. [UI e portali](ActionRPG-UI-e-Portali): HUD, inventario, dialoghi e teletrasporto.
 
-Per le classi condivise parti da [architettura del core](Core-Architettura), [scene e oggetti](Core-Scene-e-Oggetti) e [quadtree](Core-Quadtree). Il [diagramma completo delle classi](https://github.com/abria/agpunicas/blob/main/classdiagram_ActionRPG.png) affianca la mappa semplificata.
+Per le classi condivise parti da [architettura del core](Core-Architettura), [scene e oggetti](Core-Scene-e-Oggetti) e [quadtree](Core-Quadtree). Il [diagramma completo delle classi](ActionRPG-Diagramma-delle-classi) affianca la mappa semplificata.
 
 ## Sorgenti iniziali
 
