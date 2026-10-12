@@ -43,6 +43,8 @@ resolveCollisions() -> correzione delle posizioni
 
 ## Notifiche e collision response
 
+Prima che la scena distrugga un oggetto, `CollidableObject::forgetObject()` elimina i riferimenti a esso dai contatti memorizzati, anche se l'oggetto che li conserva è congelato: vedi il [ciclo di vita degli oggetti](Core-Scene-e-Oggetti#ciclo-di-vita-di-un-oggetto).
+
 Per ogni overlap rilevato, `detectCollisions()` chiama `collision(other, true, axis)` su entrambi gli oggetti con assi opposti. Conserva i contatti precedenti e invia `collision(other, false, {})` quando un contatto scompare. **`begin = true` viene passato a ogni update in cui persiste l'overlap**, non soltanto al primo frame: una callback che deve scattare una sola volta richiede una guardia. `Trigger::collision()` verifica l'oggetto osservato e `begin`; `Portal` aggiunge uno stato per evitare il rimbalzo immediato tra due portali.
 
 `DynamicObject::resolveCollisions()` sposta il dinamico dell'intera profondità contro uno `StaticObject`, oppure di un decimo della profondità contro un altro `DynamicObject`. Gli statici e i trigger non eseguono un proprio solver. Il flag `_compenetrable` è presente nelle classi, ma questa implementazione di `resolveCollisions()` **non lo consulta**: non attribuirgli effetti fisici che il codice non applica.
