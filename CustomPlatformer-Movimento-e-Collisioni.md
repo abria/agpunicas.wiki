@@ -63,6 +63,8 @@ Questa **continuous collision detection (CCD)** riduce il passaggio attraverso o
 
 ## Notifiche e limiti
 
+Prima che la scena distrugga un oggetto, `CollidableObject::forgetObject()` elimina i riferimenti a esso dai contatti memorizzati; `KinematicObject` li elimina anche dagli oggetti trasportati. Questo avviene anche per gli oggetti congelati: vedi il [ciclo di vita degli oggetti](Core-Scene-e-Oggetti#ciclo-di-vita-di-un-oggetto).
+
 `collision(with, begin, fromDir)` separa la **risposta di gioco** (danno, trigger, suoni) dalla risposta fisica. Entrambi gli oggetti ricevono la notifica, con direzione opposta; `detectDecollisions()` confronta i contatti correnti e precedenti e invia `begin = false` quando un contatto termina. Chi implementa un'azione da eseguire solo all'ingresso deve controllare `begin`: una chiamata con `true` può avvenire in più passi di contatto, non va interpretata automaticamente come un evento unico.
 
 Il modello usa un singolo collider rettangolare per oggetto. Non rappresenta nativamente pendenze o forme composte e non sostituisce i test logici delle classi concrete. Per un confronto con un solver completo, vedi la [panoramica di Box2DPlatformer](Box2DPlatformer).
