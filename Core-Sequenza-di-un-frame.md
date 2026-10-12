@@ -2,118 +2,52 @@
 
 [Architettura e game loop](Core-Architettura) · [Scene e oggetti](Core-Scene-e-Oggetti)
 
-Questa pagina segue un frame di gioco dall'ingresso in `Game::run()` fino all'immagine sullo schermo. Il percorso per la lezione è **game loop → scena → oggetto → disegno**: prima il diagramma completo, poi due ingrandimenti sui passaggi meno immediati.
+Questa pagina segue un frame di gioco dall'ingresso in `Game::run()` fino all'immagine sullo schermo. Il percorso per la lezione è **game loop → scena → oggetto → disegno**: prima una vista d’insieme, poi due ingrandimenti sui passaggi meno immediati.
 
 ## Come leggere il diagramma
 
-Il tempo scorre dall'alto verso il basso. Le frecce indicano chiamate; i riquadri `loop` ripetizioni e quelli `opt` operazioni condizionali. Tutto si svolge sullo stesso thread. Le colonne rappresentano i ruoli delle istanze: una scena `PlatformerGameScene` è anche una `GameScene` e una `Scene`, quindi occupa **una sola colonna**. La chiamata esplicita a un metodo della classe base non crea un altro oggetto.
+Il tempo scorre dall'alto verso il basso e le frecce indicano le chiamate principali. Le colonne rappresentano i ruoli delle istanze: una `PlatformerGameScene` è anche una `GameScene` e una `Scene`, quindi occupa **una sola colonna**.
 
-Il diagramma mostra il percorso di `GameScene::updateWorld()` e del rendering SDL ordinario. La colonna «Oggetto» viene riutilizzata per gli oggetti della scena; solo quelli derivati da `RenderableObject` partecipano al disegno. `delta` è il tempo del frame moltiplicato per la scala temporale; `_dt` è il passo fisso della simulazione.
+La colonna «Oggetto» rappresenta le entità del gioco: `Object` fornisce posizione e comportamento; `RenderableObject` aggiunge il disegno. Il diagramma segue una scena di gioco e un oggetto rappresentativi, senza ripetere tutte le iterazioni.
 
 ## Un frame completo
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    participant G as Game
-    participant S as Scena<br/>GameScene
-    participant O as Oggetto
-    participant W as Window
-    participant V as View
-    participant P as Sprite
-    participant D as SDL
+    participant G as Game<br/>coordinamento
+    participant W as Window<br/>frame
+    participant S as GameScene<br/>mondo di gioco
+    participant V as View<br/>inquadratura
+    participant O as Oggetto<br/>comportamento e disegno
+    participant P as Sprite<br/>immagine
 
-    Note over G,D: Game::run() ripete questa sequenza finché il gioco è in esecuzione
     rect rgb(232, 241, 252)
-        Note over G,D: 1. EVENTI — che cosa è successo dall'ultimo frame?
-        G->>G: processEvents()
-        loop Eventi in attesa
-            G->>D: SDL_PollEvent()
-            D-->>G: evento
-            G->>G: dispatchEvent(evt)
-            loop Scene dall'alto fino alla prima blocking
-                G->>S: event(evt)
-                Note over S: Metodo virtuale:<br/>risposta specifica del progetto
-            end
-        end
-        G->>G: popScene() richiesti / eventuale reset
-        Note over G,D: Se è stata richiesta l'uscita, il frame si interrompe qui
+        Note over G,P: 1. EVENTI — reagire all'input
+        G->>S: event(evt)
     end
-    G->>G: frameTime = frameTimer.restart()<br/>delta = frameTime * scala temporale
 
-    loop Scene dall'alto fino alla prima blocking
+    rect rgb(232, 247, 235)
+        Note over G,P: 2. AGGIORNAMENTO — far evolvere il mondo
         G->>S: update(delta)
-        activate S
-        rect rgb(255, 245, 224)
-            Note over S,O: 2. MANUTENZIONE — quali oggetti appartengono alla scena?
-            S->>S: Scene::update(delta)
-            S->>S: refreshObjects()<br/>incorpora _newObjects
-            loop Per ogni oggetto in _killedObjects
-                S->>O: forgetObject(objectToRemove)<br/>a ogni altro oggetto, anche congelato
-                S->>S: erase dai contenitori<br/>delete objectToRemove
-            end
-            Note over S: Aggiorna gli Scheduler della scena<br/>ed esegue le azioni scadute
-        end
-        opt Scena active
-            rect rgb(232, 247, 235)
-                Note over S,P: 3. SIMULAZIONE — come cambia il mondo?
-                S->>S: updateOverlayScenes(delta)<br/>sfondo, poi primo piano
-                S->>S: updateControls(delta)<br/>implementazione del progetto
-                S->>S: updateWorld(delta)<br/>accumulatore += delta
-                loop Finché accumulatore >= _dt
-                    loop Oggetti non freezed
-                        S->>O: update(_dt)<br/>es. Mario::update()
-                        activate O
-                        Note over O,P: Timer, animazione, movimento, collisioni e logica:<br/>il dettaglio per Mario è nel diagramma successivo
-                        O-->>S: aggiornamento completato
-                        deactivate O
-                    end
-                    S->>S: accumulatore -= _dt
-                end
-                S->>S: updateCamera(delta)
-                S->>V: modifica posizione / area della camera
-            end
-        end
-        S-->>G: aggiornamento della scena completato
-        deactivate S
+        S->>O: update(dt)
     end
 
     rect rgb(243, 236, 252)
-        Note over G,D: 4. DISEGNO — quale immagine mostriamo?
+        Note over G,P: 3. DISEGNO — produrre l'immagine del mondo aggiornato
         G->>W: render(scenes)
-        W->>D: SDL_RenderClear()
-        loop Scene dal basso verso l'alto
-            W->>S: render()
-            opt GameScene active
-                Note over S,V: Eventuali scene di sfondo prima,<br/>scene di primo piano dopo la View principale
-                S->>V: render()
-                V->>D: clipping e sfondo del viewport
-                V->>S: objects(rect della camera)
-                S-->>V: candidati nell'area<br/>quadtree se abilitato
-                V->>V: ordina per layer
-                loop Candidati RenderableObject
-                    V->>O: draw(renderer, trasformazione)
-                    opt Oggetto visibile e con sprite
-                        O->>P: render(...)
-                        P->>D: SDL_RenderTextureRotated(...)
-                    end
-                end
-            end
-        end
-        W->>D: SDL_RenderPresent()
-        W-->>G: frame presentato
+        W->>S: render()
+        S->>V: render()
+        V->>O: draw(...) — se RenderableObject
+        O->>P: render(...) — se ha uno sprite
+        W->>W: presenta il frame
     end
-    G->>G: aggiorna la misura degli FPS
 ```
 
-Il ciclo degli eventi raffigura quelli ordinari: gli eventi di finestra vengono invece inviati a tutte le scene; `Game` intercetta chiusura e comandi della scala temporale. I ritorni intermedi sono omessi per mantenere leggibile la sequenza.
+**Chi decide che cosa?** `Game` scandisce le fasi. `GameScene` organizza il mondo e ne aggiorna gli oggetti; ciascun oggetto realizza il proprio comportamento. `Window` prepara e presenta il frame. La scena affida il disegno alla `View`, che seleziona gli oggetti nell'inquadratura, li ordina e fornisce la trasformazione verso lo schermo. Il `RenderableObject` decide come disegnarsi e usa lo `Sprite` per la propria immagine.
 
-### Quattro punti da fermare a lezione
+> **Nel codice c'è di più.** `Game` raccoglie gli eventi da SDL e misura il tempo. La scena gestisce anche inserimenti e rimozioni, scheduler, controlli, camera e passi di simulazione: un frame può contenere più chiamate a `update(dt)`, oppure nessuna. Sono omessi i cicli sulle scene e sugli oggetti, i controlli di stato e le chiamate SDL di disegno. Gli approfondimenti sotto mostrano l'interno dell'aggiornamento e della rimozione; [Architettura e game loop](Core-Architettura) spiega stack e timestep.
 
-1. **Un frame può contenere zero, uno o più passi di simulazione.** `updateControls()` e `updateCamera()` sono chiamati una volta per aggiornamento della scena; `update(_dt)` può ripetersi. Lo sprite viene disegnato soltanto dopo questi passi.
-2. **`refreshObjects()` precede la simulazione.** Un `kill()` richiesto durante `update(_dt)` sarà gestito al successivo aggiornamento della scena, non automaticamente alla fine dello stesso frame. Una scena bloccata da un menu non riceve quell'aggiornamento.
-3. **La scena chiama un metodo virtuale.** Per un `Object*` che punta a Mario, `obj->update(_dt)` entra in `Mario::update()`. La scena non deve conoscere il nome di ogni classe concreta.
-4. **Aggiornare e disegnare sono due attraversamenti diversi.** L'aggiornamento delle scene procede dall'alto; il disegno dal basso. La `View` seleziona gli oggetti nell'area della camera e li ordina per `layer`.
+Nei diagrammi successivi, `loop` indica una ripetizione e `opt` un'operazione condizionale. `delta` è il tempo del frame scalato; `_dt` è il passo fisso della simulazione. Le chiamate alle classi base operano sulla stessa istanza, sullo stesso thread.
 
 ## Dentro update: l'esempio di Mario
 
