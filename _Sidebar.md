@@ -12,6 +12,7 @@
 - [Panoramica](Core)
 - [Diagramma delle classi](Core-Diagramma-delle-classi)
 - [Architettura e game loop](Core-Architettura)
+- [Sequenza di un frame](Core-Sequenza-di-un-frame)
 - [Input ed eventi](Core-Input-e-Eventi)
 - [Scene e oggetti](Core-Scene-e-Oggetti)
 - [Rendering e coordinate](Core-Rendering)
