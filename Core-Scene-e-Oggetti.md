@@ -73,7 +73,11 @@ if (health <= 0)
 
 Questo permette alla scena di completare in sicurezza l'iterazione corrente.
 
-Più precisamente, la scena marca l'oggetto come `killed` e lo inserisce tra quelli da rimuovere; `refreshObjects()` attende almeno due iterazioni di aggiornamento dell'oggetto prima di eliminarlo dal contenitore. Non assumere quindi che `kill()` cancelli immediatamente il puntatore o che un oggetto marcato smetta da solo di essere disegnato. Dopo `kill()`, evita di conservarne riferimenti a lungo termine.
+La scena marca l'oggetto come `killed` e lo inserisce in `_killedObjects`. All'inizio del successivo aggiornamento della scena, `refreshObjects()` incorpora i nuovi oggetti da `_newObjects` e gestisce le rimozioni. Prima di ogni `delete`, chiama `forgetObject(objectToRemove)` sugli altri oggetti della stessa scena, **anche se congelati**, affinché eliminino i riferimenti all'oggetto che sta per essere distrutto. Poi rimuove il puntatore dai contenitori e dealloca l'oggetto. Non si attende più un numero prefissato di aggiornamenti dell'oggetto.
+
+Per esempio, `mario->forgetObject(piattaforma)` significa: «Mario, questa piattaforma sta per essere distrutta: dimentica i riferimenti che conservi verso di lei». Il destinatario è Mario; l'argomento identifica **l'altro oggetto**, ancora valido durante la chiamata. Il metodo non deve distruggerlo: questo compito resta alla scena. Vedi anche il [diagramma della rimozione](Core-Sequenza-di-un-frame#dentro-refreshobjects-prima-dimenticare-poi-distruggere).
+
+La versione base di `forgetObject()` non fa nulla. Le classi che conservano puntatori ad altri oggetti devono specializzarla: la scena invia l'avviso, ma non può trovare e azzerare automaticamente tutti i puntatori. La regola per nuove classi è in [Estendere il core](Core-Estendere-il-Core#3-aggiungi-un-oggetto). `kill()` resta una richiesta differita: non azzera il puntatore del chiamante e non impedisce da solo ulteriori aggiornamenti o disegni prima della rimozione.
 
 ## Dati e comportamento di `Object`
 
