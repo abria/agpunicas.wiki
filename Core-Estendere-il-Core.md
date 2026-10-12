@@ -26,6 +26,19 @@ Scegli la classe base in funzione del ruolo:
 
 Il costruttore di `Object` chiama `scene->newObject(this)`: non aggiungere una seconda volta lo stesso puntatore. La scena incorpora le nuove istanze al successivo `refreshObjects()`. Per rimuoverle usa `kill()`, non `delete` diretto. Se sovrascrivi `update()`, chiama `Object::update(dt)` o `RenderableObject::update(dt)` secondo la tua classe base per conservare timer, scheduler, rotazione e animazione.
 
+Se conservi un puntatore a un altro oggetto della stessa scena, ridefinisci `forgetObject(Object* objectToRemove)` per azzerarlo quando quell'oggetto sta per essere distrutto. Per esempio, in una sottoclasse di `CollidableObject` con un campo `_target`:
+
+```cpp
+void forgetObject(Object* objectToRemove) override
+{
+    CollidableObject::forgetObject(objectToRemove);
+    if (_target == objectToRemove)
+        _target = nullptr;
+}
+```
+
+Richiama la versione della tua classe base per conservare la pulizia già prevista; per una collezione, rimuovi il puntatore anziché assegnare `nullptr`. Chi usa `_target`, anche in una callback differita, deve gestire il caso nullo. La scena invia questa notifica anche agli oggetti congelati: la pulizia non deve dipendere da `update()`. Il significato del parametro è spiegato nel [ciclo di vita degli oggetti](Core-Scene-e-Oggetti#ciclo-di-vita-di-un-oggetto).
+
 Movimento e cambio del rettangolo devono passare da `setPos()` o `setRect()`, che notificano `Scene::objectMoved()`. `setSize()` della classe base non lo fa: con un quadtree attivo la dimensione indicizzata potrebbe diventare obsoleta.
 
 ## 4. Dai un aspetto all'oggetto
