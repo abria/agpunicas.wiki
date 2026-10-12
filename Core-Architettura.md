@@ -52,6 +52,8 @@ Il tempo trascorso dall'ultimo frame viene misurato e passato alle scene. `Game`
 
 L'ordine è preciso: prima tutti gli eventi SDL in attesa, poi il tempo del frame, quindi l'aggiornamento delle scene dall'alto della pila verso il basso e infine il rendering dal basso verso l'alto. `Window::render()` pulisce il renderer una volta sola e chiama `SDL_RenderPresent()` alla fine. Il VSync viene richiesto quando viene creato il renderer SDL.
 
+Per seguire le chiamate dall'alto verso il basso, usa [Dal game loop al singolo oggetto: diagramma di sequenza](Core-Sequenza-di-un-frame). La pagina sviluppa il frame completo e poi approfondisce l'aggiornamento di Mario e la rimozione degli oggetti.
+
 ## Stack delle scene
 
 Le scene sono organizzate come una pila:
