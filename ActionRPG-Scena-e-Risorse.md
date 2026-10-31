@@ -4,7 +4,7 @@ Questa pagina segue la costruzione di `overworld`: chi crea la scena, dove si tr
 
 ## Avvio e stack
 
-`main()` registra un'istanza di `RPGGame`, inizializza `SpriteFactory`, `LevelLoader`, `Audio` e, se abilitato, `Fonts`, poi chiama `init()` e `run()`. `RPGGame` sceglie `Rendering::SDL_GPU_SHADERS`: la finestra può applicare gli shader GPU e conserva l'effetto CPU usato dai portali. `init()` aggiunge nell'ordine:
+`main()` crea e registra `RPGGame`, poi chiama `init()` e `run()`. Il costruttore di `RPGGame` inizializza `SpriteFactory`, `Audio` e, se abilitato, `Fonts`; il distruttore elimina prima le scene e poi i servizi. `LevelLoader` è una classe di utilità con metodi statici, non un singleton. `RPGGame` sceglie `Rendering::SDL_GPU_SHADERS`: la finestra può applicare gli shader GPU e conserva l'effetto CPU usato dai portali. `init()` aggiunge nell'ordine:
 
 ```text
 LevelLoader::load("overworld") -> HUD -> Menu iniziale
@@ -14,15 +14,15 @@ Il menu è una `UIScene` bloccante: il gameplay sotto resta visibile ma non rice
 
 ## Dimensioni e contenuti del livello
 
-`LevelLoader::load("overworld")` legge `levels/overworld.json` tramite `LevelData`. Il blocco `scene` fornisce rettangolo `256 x 256`, `pixelUnitSize = {16, 16}` e `_dt = 1/100 s` per costruire `RPGGameScene`. `loadJson()` applica colore di sfondo e vista iniziale tramite `level.configure(world)`: la vista inclusa mostra `16 x 14` unità, coerenti con il rapporto `256/224`.
+`LevelLoader::load("overworld")` legge `levels/overworld.json` tramite `LevelData`. Il loader C++ passa al costruttore di `RPGGameScene` rettangolo `256 x 256`, `pixelUnitSize = {16, 16}`, timestep `1/100 s` e colore di sfondo. Il costruttore della scena imposta la vista iniziale di `16 x 14` unità, coerente con il rapporto `256/224`. Questi parametri non sono nel JSON.
 
-Il JSON contiene anche i due sfondi in `backgroundImages` e le regioni `NPC`, `Soldier` e `Link` in `objects`. Restano nel C++ i comportamenti delle classi: dialoghi, intelligenza artificiale, collisioni e transizioni dei portali. L'immagine dell'overworld è decorativa; i collider vengono creati dalle regioni geometriche.
+Il JSON contiene collider, portali e regioni `NPC`, `Soldier` e `Link` in `objects`. Le immagini `overworld` e `linkhouse` sono create esplicitamente nel loader C++ e registrate con `addBackgroundImage()` per mantenerle visibili anche nell'editor. I collider generici sono trasparenti, sovrapposti a questa grafica. Dialoghi, intelligenza artificiale, collisioni e transizioni rimangono nelle classi di gioco.
 
 ## Caricamento di `levels/<name>.json`
 
-`LevelLoader::load(name)` cerca `SDL_GetBasePath() + "levels/" + name + ".json"`, costruisce un `LevelData`, crea la scena con `sceneRect()`, `pixelUnitSize()` e `timeStep()`, poi chiama `loadJson(world, level)`. Il percorso e il formato sono gli stessi degli altri prototipi. `loadJson()` converte categorie e geometrie in entità; lettura, validazione e conversioni geometriche appartengono al core.
+`LevelLoader::load(name)` cerca `SDL_GetBasePath() + "levels/" + name + ".json"`, costruisce un `LevelData`, crea la scena con i parametri definiti nel C++ e registra il percorso con `setJsonPath(path)`. Poi chiama `loadJson(world, level)` per convertire categorie e geometrie in entità. Lettura, validazione del formato e conversioni geometriche appartengono al core.
 
-Un file mancante o malformato produce un errore esplicito. Il blocco `scene` è obbligatorio anche per ActionRPG; il loader non contiene valori alternativi hardcoded per le dimensioni o il timestep. Occorre esattamente una regione di categoria `Link`.
+Un file mancante o malformato interrompe il caricamento; il main gestisce gli errori del progetto e quelli delle librerie. Il JSON non richiede un blocco `scene`. Occorre esattamente una regione di categoria `Link`.
 
 | Dato JSON | Oggetto creato |
 | --- | --- |
@@ -33,7 +33,6 @@ Un file mancante o malformato produce un errore esplicito. Il blocco `scene` è 
 | `rect` o `rotRect` in categoria `NPC` | `NPC` nella posizione del rettangolo; sprite e dialogo definiti dalla classe. |
 | `rect` o `rotRect` in categoria `Soldier` | `Soldier` nella posizione del rettangolo, con area `patrolRect` letta dal JSON. |
 | `rect` o `rotRect` in categoria `Link` | Player nella posizione del rettangolo, registrato con `setPlayer()`. |
-| Elemento di `backgroundImages` | Immagine del mondo con `sprite`, `layer` e geometria, senza regione selezionabile nell'editor. |
 
 Il loader crea prima Link e poi le altre regioni: i portali trovano quindi il giocatore anche quando `Link` compare alla fine dell'array `objects`. Le classi dei personaggi scelgono sprite, dimensioni e collider nei propri costruttori; il rettangolo JSON ne determina lo spawn.
 
@@ -54,6 +53,8 @@ Il mouse e i tasti arrivano come eventi SDL3, ma le coordinate degli oggetti res
 `SpriteFactory` legge le texture da `SDL_GetBasePath() + "sprites/..."` e costruisce sprite statici, animazioni e caratteri ricavati dallo spritesheet `fonts.png`. `CMakeLists.txt` copia dopo la build `sprites/`, `assets/sounds/`, `assets/musics/`, `assets/fonts/`, `shaders/`, gli shader GPU condivisi in `assets/shaders/` nella cartella dell'eseguibile. Il target `copy_levels` copia invece `levels/` accanto all'eseguibile a ogni build, anche se il C++ non cambia. L'avvio da un'altra working directory non dovrebbe cambiare i percorsi: il riferimento è `SDL_GetBasePath()`.
 
 `E` apre il JSON registrato nella scena. L'editor salva la copia di esecuzione: riportala in `ActionRPG/levels/overworld.json` prima della build successiva, poi ricarica il livello per ricostruire scena e oggetti.
+
+`V` attiva/disattiva musica ed effetti anche nei menu e in pausa; `M` resta il comando per la camera manuale. Vedi [Input ed eventi](Core-Input-e-Eventi).
 
 ## Sorgenti
 
