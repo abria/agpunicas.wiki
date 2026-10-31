@@ -31,6 +31,7 @@ La linea di morte è un `Trigger` creato dal loader a `y = 4`. `HUD` e `Menu` us
 | C | Mostra i collider |
 | R | Mostra i rettangoli degli oggetti |
 | M | Camera manuale |
+| V | Attiva/disattiva musica ed effetti, anche nei menu e in pausa |
 | E | Editor del livello |
 
 Nell’editor i comandi seguono la [guida comune](Core-Editor): `Ctrl+S` salva, `Q` in modalità normale salva ed esce, `Esc` annulla lo strumento o l’operazione corrente.
