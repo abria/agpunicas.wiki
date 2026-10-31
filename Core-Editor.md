@@ -29,7 +29,7 @@ Ogni forma possiede inoltre:
 
 ## Flusso di lavoro
 
-Dal gioco, `E` apre il JSON effettivamente caricato dalla scena. `LevelData::configure()` registra questo percorso tramite `setJsonPath()`.
+Dal gioco, `E` apre il JSON effettivamente caricato dalla scena. Il `LevelLoader` registra questo percorso tramite `world->setJsonPath(path)`.
 
 In modalità normale si può selezionare un oggetto con il tasto sinistro, eliminarlo con il destro e spostare la vista con il tasto centrale. Gli strumenti principali sono:
 
@@ -51,17 +51,12 @@ La rotellina controlla zoom o rotazione in base allo stato. Con `Ctrl` modifica 
 
 ## Formato JSON
 
-Il file contiene la versione del core, la configurazione `scene`, l'elenco delle categorie e gli oggetti geometrici:
+Il file contiene `core_version`, l'elenco `categories` e gli oggetti geometrici in `objects`:
 
 ```json
 {
   "core_version": "3.7.3",
   "categories": ["Static"],
-  "scene": {
-    "rect": {"x": 0, "y": 0, "width": 100, "height": 100, "yUp": false},
-    "pixelUnitSize": {"x": 16, "y": 16},
-    "dt": 0.01
-  },
   "objects": [
     {
       "category": 0,
@@ -79,7 +74,11 @@ Il file contiene la versione del core, la configurazione `scene`, l'elenco delle
 
 Per un rettangolo ruotato vengono salvati centro, dimensioni e angolo **in gradi**; `LevelData` lo converte in radianti a runtime. Per una spezzata viene salvata la sequenza dei punti. La categoria è sufficiente per la maggior parte degli oggetti: `name` viene omesso quando è vuoto. In ActionRPG rimane, per esempio, sui due portali `A` che il loader deve collegare.
 
-L'esempio mostra la struttura comune dei documenti. `scene` è obbligatorio per tutti e tre i prototipi e contiene dimensioni, pixel per unità e timestep; `view` e `backgroundColor` sono opzionali. Quando crea un nuovo documento, l'editor ricava questi parametri dalla scena di gioco. Formato completo, categorie dei giochi e campi `backgroundImages`/`overlays` sono descritti in [LevelData e livelli JSON](Core-Livelli-JSON).
+Il formato è comune ai quattro prototipi. Dimensioni della scena, pixel per unità, timestep e colore di sfondo sono definiti nel loader C++ e passati al costruttore della scena; la vista iniziale è definita nella scena concreta. L'editor usa la scena già creata e non salva questi parametri. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
+
+## Disegnare una slope
+
+In CustomPlatformerSlopes premi `L`, scegli la categoria `Slope` con Spazio, fai clic sui due estremi e premi `Esc` per terminare. La linea determina sia la pendenza sia il verso: invertire l'ordine dei punti non cambia la rampa. Per segmenti orizzontali usa `Platform`. Le slope sono collider trasparenti sopra la grafica di sfondo.
 
 ## Dal JSON al gioco
 
@@ -93,9 +92,9 @@ Il core sa che una forma appartiene, per esempio, alla categoria `Portal`, ma no
 
 ## Proprietà conservate e file salvato
 
-L'editor aggiorna geometrie, categorie e nomi, conservando campi come `sprite`, `layer`, `range`, `vertical`, configurazione della scena e sfondi. Le proprietà specifiche del gioco si modificano direttamente nel JSON: non c'è un pannello dedicato nell'editor.
+L'editor aggiorna geometrie, categorie e nomi, conservando le proprietà di gioco degli oggetti, per esempio `range`, `vertical`, `content` e `patrolRect`. Queste proprietà si modificano direttamente nel JSON: non c'è un pannello dedicato. Sprite, colori e layer sono stabiliti nel C++; i colori delle categorie nell'editor servono soltanto a distinguere le forme.
 
-In Box2DPlatformer, l'immagine complessiva del terreno è in `backgroundImages`; resta visibile senza diventare un grande rettangolo selezionabile. La polilinea `Terrain` in `objects` rappresenta invece i collider modificabili. Anche ActionRPG usa `backgroundImages` per overworld e casa: i collider e gli spawn dei personaggi restano in `objects`.
+Le immagini di sfondo sono create nel loader C++ e restano visibili nell'editor senza diventare regioni selezionabili. In Box2DPlatformer si modifica la polilinea `Terrain`, in ActionRPG i collider e gli spawn sopra le immagini di overworld e casa. Anche sfondi e parallassi si configurano nel C++, non nel JSON.
 
 I JSON caricati sono **copie accanto all'eseguibile**. CMake li ricopia dai sorgenti a ogni build, anche senza modifiche C++. Dopo il salvataggio nell'editor, riporta quindi il file nel progetto prima della build successiva. Ricarica il livello o riavvia il gioco per ricreare le entità con le geometrie modificate.
 
