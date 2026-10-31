@@ -6,16 +6,16 @@
 
 ## Cosa studiare
 
-Il confronto con [CustomPlatformer](CustomPlatformer) mostra come estendere un platform basato su collider AABB con superfici inclinate. `Slope` descrive una rampa statica triangolare; `DynamicObject` gestisce il movimento sulla superficie per Mario, nemici e power-up. In salita il movimento rallenta con la pendenza; a riposo l’entità scivola verso valle. Le `Platform` consentono a tutti i dinamici il passaggio dal basso e dai lati, ma sostengono chi atterra dall’alto.
+Il confronto con [CustomPlatformer](CustomPlatformer) mostra come estendere un platform basato su collider AABB con superfici inclinate. `Slope` descrive un segmento statico inclinato; `DynamicObject` gestisce il movimento sulla superficie per Mario, nemici e power-up. In salita il movimento rallenta con la pendenza; a riposo l’entità scivola verso valle. Le `Platform` consentono a tutti i dinamici il passaggio dal basso e dai lati, ma sostengono chi atterra dall’alto.
 
-Il livello iniziale `1-1` include sei rampe, disegnate come triangoli marroni senza sprite, fra tratti piani, tubi e una valle. Sprite e audio provengono dal prototipo SMB3.
+Il livello iniziale `1-1` include sei rampe, definite da linee di categoria `Slope` e trasparenti nel gioco, fra tratti piani, tubi e una valle. La grafica proviene dallo sfondo; la vista dei collider mostra i segmenti. Sprite e audio provengono dal prototipo SMB3.
 
 ## Mappa del progetto
 
 | Area | Classi e dati | Ruolo |
 | --- | --- | --- |
 | Avvio e scena | `PlatformerGame`, `PlatformerGameScene` | Stack delle scene, input e camera. |
-| Livelli | `LevelLoader`, `LevelData`, `levels/1-1.json` | Configurazione, sfondo e creazione delle entità. |
+| Livelli | `LevelLoader`, `LevelData`, `levels/1-1.json` | Geometrie e spawn dal JSON; scena e sfondo configurati nel loader C++. |
 | Movimento | `MovableObject`, `CollidableObject`, `DynamicObject` | Velocità, collisioni, appoggio e risposta alle pendenze. |
 | Superfici | `StaticObject`, `Slope`, `Platform`, `Lift` | Solidi, rampe, piattaforme attraversabili e ascensori. |
 | Gameplay | `Mario`, `Goomba`, `Block`, `Coin`, `Mushroom` | Giocatore, nemici, blocchi e oggetti. |
@@ -31,7 +31,7 @@ Il [diagramma completo delle classi](CustomPlatformerSlopes-Diagramma-delle-clas
 
 ## Limiti del modello
 
-Le rampe sono statiche e triangolari; gli oggetti mobili rimangono AABB. Non sono previste rampe mobili o ruotate. La dinamica delle pendenze è una risposta arcade regolabile, mentre [Box2DPlatformer](Box2DPlatformer) mostra una simulazione con un motore fisico esterno.
+Le rampe sono segmenti statici inclinati; gli oggetti mobili rimangono AABB. Non sono previste rampe mobili o ruotate. La dinamica delle pendenze è una risposta arcade regolabile, mentre [Box2DPlatformer](Box2DPlatformer) mostra una simulazione con un motore fisico esterno.
 
 ## Sorgenti iniziali
 
