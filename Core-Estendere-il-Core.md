@@ -4,15 +4,15 @@ Il core offre il ciclo e le strutture comuni; ogni progetto decide quali scene c
 
 ## 1. Componi l'applicazione
 
-Una sottoclasse di `Game` configura titolo, dimensioni, rapporto d'aspetto e modalità di rendering nel costruttore. In `init()` costruisce la scena di gioco e la inserisce nello stack con `pushScene()`. I prototipi registrano la sottoclasse tramite `Game::setInstance()`, inizializzano le risorse e poi chiamano `init()` e `run()`.
+Una sottoclasse di `Game` configura titolo, dimensioni, rapporto d'aspetto e rendering nel costruttore e inizializza i servizi dopo che la finestra è pronta. La `SpriteFactory` riceve il renderer tramite `init(renderer)`. Il main registra il gioco con `Game::setInstance()` e chiama `init()` e `run()`. In `init()` si costruiscono soltanto scene, HUD e menu: il reset richiama questo metodo senza ricreare i servizi. Il distruttore concreto libera prima le scene e poi i servizi; la classe base libera la finestra. Per il caso di errore durante la costruzione, vedi [Servizi e risorse](Core-Servizi#avvio-e-chiusura-dei-servizi).
 
 Prima di creare una `GameScene`, deve esistere il `Game`: il costruttore della scena crea una `View` che legge `Game::instance()->aspectRatio()`. Anche le texture hanno bisogno del renderer, disponibile dopo la costruzione di `Game`.
 
 ## 2. Definisci la scena di gioco
 
-Deriva da `GameScene` per stabilire dimensioni della mappa, `pixelUnitSize` e intervallo `_dt`. Usa `updateControls()` per i comandi continui (in Box2DPlatformer le forze sono applicate da `updatePhysicsControls()` a ogni passo fisico), `event()` per quelli discreti e, soltanto se serve, `updateWorld()` o `updateCamera()` per modificare il comportamento standard. Se ridefinisci `event()` o `update()`, valuta la chiamata alla versione base: altrimenti perdi inoltro ai viewport, scheduler, overlay o simulazione.
+Deriva da `GameScene` e ricevi nel costruttore dimensioni della mappa, `pixelUnitSize`, intervallo `_dt` e colore di sfondo, definiti nel loader C++. Configura la vista iniziale nella scena concreta. Usa `updateControls()` per i comandi continui (in Box2DPlatformer le forze sono applicate da `updatePhysicsControls()` a ogni passo fisico), `event()` per quelli discreti e, soltanto se serve, `updateWorld()` o `updateCamera()` per modificare il comportamento standard. Se ridefinisci `event()` o `update()`, valuta la chiamata alla versione base: altrimenti perdi inoltro ai viewport, scheduler, overlay o simulazione.
 
-I `LevelLoader` degli esempi costruiscono la scena di gioco e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. `load()` legge il file tramite `LevelData` e crea la scena; `loadJson(world, level)` interpreta categorie e proprietà. Questa separazione è comune ai quattro prototipi. I loader appartengono ai progetti, mentre `LevelData` è nel core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
+I `LevelLoader` degli esempi costruiscono la scena di gioco e gli oggetti, quindi restituiscono una `Scene*` da inserire nello stack. `load()` legge il file tramite `LevelData` e crea la scena; `loadJson(world, level)` interpreta categorie e proprietà. Questa separazione è comune ai quattro prototipi. I loader sono classi di utilità con metodi statici, senza singleton; appartengono ai progetti, mentre `LevelData` è nel core. Imposta `setPlayer()` se vuoi usare la camera che segue il giocatore: `updateCamera()` accede al rettangolo di `_player` quando quel comportamento è attivo.
 
 ## 3. Aggiungi un oggetto
 
@@ -47,7 +47,7 @@ Il `RenderableObject` può disegnare un rettangolo colorato oppure usare uno `Sp
 
 Se il rettangolo logico è il collider e l'immagine deve estendersi oltre, usa `fit = false` e configura correttamente `pixelUnitSize`. Per UI e testo consulta [Sprite, animazioni e testo](Core-Sprite-e-Testo).
 
-Una classe specifica richiede alla factory lo sprite nel proprio costruttore: per esempio `Lift` sceglie `platform` e `Gear` sceglie `gear`. Il loader passa posizione e parametri di gioco. Gli oggetti generici, come `StaticObject` e `RenderableObject`, possono invece ricevere uno sprite scelto dal chiamante, anche tramite il campo JSON `sprite`.
+Una classe specifica richiede alla factory lo sprite nel proprio costruttore: per esempio `Lift` sceglie `platform` e `Gear` sceglie `gear`. Il loader passa posizione e parametri di gioco. I collider `StaticObject` generici sono trasparenti e senza sprite. La grafica di sfondo viene creata nel loader C++ con `RenderableObject`; il suo costruttore può ricevere una sprite dal codice. Il JSON non sceglie sprite, colori o layer. Il layer ha un default nel costruttore e può essere adattato dalla classe o dal loader.
 
 ## 5. Collega input, query e risorse
 
