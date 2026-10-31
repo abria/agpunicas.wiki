@@ -4,7 +4,7 @@ Questa pagina segue il percorso dall'avvio alla prima immagine sullo schermo. Le
 
 ## Avvio e stack delle scene
 
-`main()` crea `PlatformerGame`, registra i singleton per sprite, livelli e audio, poi chiama `init()` e `run()`. `PlatformerGame::init()` inserisce nello stack, nell'ordine:
+`main()` crea e registra `PlatformerGame`, poi chiama `init()` e `run()`. Il costruttore di `PlatformerGame` inizializza `SpriteFactory`, `Audio` e, se abilitato, `Fonts`; il distruttore elimina prima le scene e poi i servizi. `LevelLoader` è una classe di utilità con metodi statici, non un singleton. `PlatformerGame::init()` inserisce nello stack, nell'ordine:
 
 ```text
 PlatformerGameScene("level0") -> HUD -> Menu iniziale
@@ -14,19 +14,19 @@ Il menu è una `UIScene` bloccante: intercetta input e aggiornamenti finché `Ne
 
 ## Come nasce `level0`
 
-`LevelLoader::load("level0")` legge `levels/level0.json` tramite `LevelData` e costruisce una `PlatformerGameScene`. Il blocco `scene` specifica `96 x 13` unità, `32 x 32` pixel per unità e timestep `_dt = 1/100 s`. `loadJson(world, level)` applica la configurazione e crea i contenuti:
+`LevelLoader::load("level0")` legge `levels/level0.json` tramite `LevelData` e costruisce una `PlatformerGameScene`. Dimensioni `96 x 13`, `32 x 32` pixel per unità, timestep `1/100 s` e colore di sfondo sono argomenti del costruttore definiti nel loader C++. Dopo `setJsonPath(path)`, `loadJson(world, level)` crea i contenuti:
 
-1. `backgroundImages` contiene l'immagine fissa `fg_ground`, registrata con `addBackgroundImage()`.
+1. Il codice C++ crea l'immagine fissa `fg_ground` e la registra con `addBackgroundImage()`.
 2. La polilinea di categoria `Terrain` produce un collider per ogni segmento valido, comprese le pendenze.
 3. Le due regioni `Gear` creano gli ingranaggi cinematici.
 4. La regione `Player` definisce lo spawn e il giocatore viene registrato con `setPlayer()`.
-5. `overlays` definisce cielo, case, erba, pioggia e nebbia, con posizione di disegno, parallasse e ripetizione.
+5. Il loader crea esplicitamente gli `OverlayScene` per cielo, case, erba, pioggia e nebbia: parallasse e ripetizione sono argomenti dei costruttori nel C++.
 
 Il livello incluso non contiene `Box`, `Slime` o `Trigger`; scatole e slime si possono creare col mouse, e le rispettive categorie sono già supportate dal loader. Le categorie riconosciute sono `Renderable`, `Terrain`, `Gear`, `Player`, `Static`, `Box` e `Slime`.
 
 **Grafica e collider del terreno sono dati distinti.** L'immagine `fg_ground` copre il mondo ma non è una regione di `objects`: nell'editor resta visibile senza intercettare selezione e modifica dei segmenti. La polilinea `Terrain` conserva soltanto il profilo fisico. Non occorre un grande rettangolo di categoria `Terrain`.
 
-Le regioni non richiedono `name`: il loader usa la categoria. `Gear`, `Player`, `Box` e `Slime` scelgono lo sprite nel proprio costruttore; `Static` e `Renderable`, essendo generici, possono riceverlo tramite `sprite`. Schema e proprietà sono in [LevelData e livelli JSON](Core-Livelli-JSON).
+Le regioni non richiedono `name`: il loader usa la categoria. `Gear`, `Player`, `Box` e `Slime` scelgono lo sprite nel proprio costruttore; `Static` e `Renderable` letti dal JSON sono trasparenti e senza sprite. La grafica è definita nel C++, separatamente dai collider; colori e layer non sono proprietà JSON. Schema e proprietà sono in [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Coordinate, vista e camera
 
@@ -49,6 +49,8 @@ Il `CMakeLists.txt` collega SDL3, SDL3_image, SDL3_mixer, core e Box2D 3; dopo l
 Il progetto copia anche gli shader condivisi in `assets/shaders/`: i tasti `1`-`9` e `0` attivano o disattivano i dieci effetti GPU. La pioggia dell'effetto `1`, con lampi pseudo-casuali, è distinta dall'overlay di pioggia della scena. Vedi [Shader e post-processing](Core-Shader).
 
 Il target CMake `copy_levels` copia inoltre `levels/` a ogni build. `load(name)` cerca `levels/<name>.json`; `E` apre quel file nell'editor. Dopo il salvataggio, riporta la copia accanto all'eseguibile nel sorgente del progetto prima della build successiva. Vedi [Editor dei livelli](Core-Editor).
+
+`V` attiva/disattiva musica ed effetti anche nei menu e in pausa; `M` resta il comando per la camera manuale. Vedi [Input ed eventi](Core-Input-e-Eventi).
 
 ## Sorgenti
 
