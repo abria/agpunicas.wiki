@@ -37,14 +37,14 @@ flowchart TD
 
 ## Dal `main()` al gioco
 
-1. `main()` registra `RPGGame`, poi inizializza sprite, loader, audio e font opzionali.
+1. `main()` crea e registra `RPGGame`. Il costruttore del gioco inizializza `SpriteFactory`, `Audio` e i font opzionali; `LevelLoader` offre metodi statici e non richiede inizializzazione.
 2. `RPGGame::init()` inserisce `overworld`, HUD e menu iniziale nello stack. Il menu blocca il gioco finché `New Game` non lo rimuove.
-3. `LevelLoader::load("overworld")` legge `levels/overworld.json` con `LevelData` e crea la scena dai parametri di `scene`. `loadJson(world, level)` aggiunge sfondi, personaggi, ostacoli, portali e clipper descritti nel documento.
+3. `LevelLoader::load("overworld")` legge `levels/overworld.json` con `LevelData` e crea la scena con parametri definiti nel C++. `loadJson(world, level)` crea personaggi, collider, portali e clipper dalle regioni JSON; le immagini di sfondo sono definite direttamente nel loader.
 4. `RPGGameScene` legge i controlli, aggiorna la scena e usa il quadtree; le classi concrete applicano le regole di movimento, collisione e gameplay.
 
 Le zone fuori dal rettangolo nominale della scena, come la casa raggiunta da un portale, restano possibili perché l'auto-eliminazione degli oggetti è disabilitata e la radice del quadtree è più ampia della mappa. La griglia di `Pathfinding`, invece, è allocata sul rettangolo nominale: i due confini non vanno confusi.
 
-Formato, percorso e caricamento sono uniformi ai tre platformer: `levels/<name>.json`, blocco `scene` obbligatorio, `categories` e `objects`. `name` compare soltanto dove serve, come sui portali da collegare. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
+Formato, percorso e caricamento sono uniformi ai tre platformer: `levels/<name>.json`, con `core_version`, `categories` e `objects`. Dimensioni, timestep, colori, layer e grafica sono definiti nel C++. `name` compare soltanto dove serve, come sui portali da collegare. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Percorso consigliato
 
