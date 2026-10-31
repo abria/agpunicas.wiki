@@ -13,7 +13,7 @@ Il `core` è lo strato comune usato dai progetti agpunicas. Gestisce il ciclo de
 | Immagini | `Sprite` e derivate | Texture, animazioni, composizione a tile, riempimenti e testo. |
 | Query spaziali | `Quadtree` | Riduzione degli oggetti da esaminare per rendering e query geometriche. |
 | Servizi | `Audio`, `Fonts`, `Scheduler`, `Singleton` | Risorse condivise e azioni differite. |
-| Livelli | `LevelData` | Lettura e validazione JSON, geometrie e configurazione condivise da loader ed editor. |
+| Livelli | `LevelData` | Lettura, validazione e salvataggio JSON, conversioni geometriche condivise da loader ed editor. |
 | Strumenti | `EditorScene`, `EditorUI`, `EditableObject` | Editor visuale e persistenza JSON dei livelli. |
 | Post-processing | `CPUShaderWindow`, `GPUShaderWindow` | Effetti applicati al frame completo. |
 
@@ -46,7 +46,7 @@ La distinzione più importante è questa:
 
 ## Dal progetto al primo frame
 
-Nei quattro esempi, `main()` registra una sottoclasse di `Game`, inizializza le risorse necessarie, chiama `init()` e infine `run()`. `init()` costruisce la scena di gioco e la inserisce nello stack. Un oggetto creato con una `Scene*` si registra automaticamente nella scena; questa lo trasferisce nel proprio contenitore all'aggiornamento successivo. La finestra e il renderer SDL sono già disponibili quando vengono inizializzate le factory di sprite.
+Nei quattro esempi, `main()` crea e registra una sottoclasse di `Game`, chiama `init()` e infine `run()`. Il costruttore del gioco concreto inizializza i servizi dopo che la classe base ha creato finestra e renderer; `init()` costruisce le scene. Alla chiusura il main distrugge il gioco, che libera scene e servizi prima della finestra, poi chiama `SDL_Quit()`. Un oggetto creato con una `Scene*` si registra automaticamente nella scena; questa lo trasferisce nel proprio contenitore all'aggiornamento successivo.
 
 L'ordine di studio suggerito è: [`Game`](Core-Architettura), [eventi](Core-Input-e-Eventi), [`Scene` e `Object`](Core-Scene-e-Oggetti), [`View`](Core-Rendering), [`Sprite`](Core-Sprite-e-Testo). In seguito affronta [overlay e UI](Core-UI-e-Overlay), [quadtree](Core-Quadtree) e [risorse](Core-Servizi).
 
