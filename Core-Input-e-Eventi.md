@@ -8,11 +8,12 @@ Il core distingue gli **eventi discreti** (pressione di un tasto, click, ridimen
 SDL_PollEvent -> Game::dispatchEvent -> Scene::event -> eventuale sottoclasse
 ```
 
-`Game::processEvents()` svuota la coda SDL prima di aggiornare le scene. `dispatchEvent()` applica tre regole:
+`Game::processEvents()` svuota la coda SDL prima di aggiornare le scene. `dispatchEvent()` gestisce prima i comandi globali, poi distribuisce gli eventi:
 
 1. gli eventi di finestra raggiungono **tutte** le scene, perché ciascuna `View` può dover ricalcolare il viewport; sul ridimensionamento viene aggiornata anche la `Window`;
 2. `Ctrl+Shift+Su/Giù` modifica la scala temporale globale;
-3. gli altri eventi partono dalla scena in cima allo stack e scendono fino alla prima scena `blocking`.
+3. `V` attiva/disattiva il sonoro tramite `Audio::toggleMute()`, anche nei menu e in pausa; la ripetizione automatica del tasto viene ignorata e il comando non interviene durante l'inserimento di testo;
+4. gli altri eventi partono dalla scena in cima allo stack e scendono fino alla prima scena `blocking`.
 
 `Scene::event()` aggiorna il viewport per gli eventi di finestra. Se ridefinisci `event()`, chiama prima la versione base (o `GameScene::event()` se derivi da `GameScene`), così non perdi questo comportamento e gli eventuali comandi già previsti. `GameScene` inoltra gli eventi di finestra anche ai propri overlay.
 
