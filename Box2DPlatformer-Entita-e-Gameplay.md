@@ -16,7 +16,7 @@ Lo sprite passa tra idle, walk, jump e dash in base allo stato e ai contatti; du
 
 Nel livello JSON, `Terrain` è una `multiline`: `LevelLoader::loadJson()` ne legge i punti tramite `LevelData` e costruisce un `Terrain` per ogni coppia successiva che forma un segmento valido. Ogni `Terrain` è uno `StaticObject` rettangolare sottile, ruotato secondo la linea; il costruttore marca le pendenze quando l'angolo è diverso da zero. `normal()` restituisce una normale geometrica della superficie. L'helper `Terrain::TerrainSequence()` rimane disponibile per costruzioni da codice, ma il livello incluso usa la polilinea.
 
-La grafica `fg_ground` è separata in `backgroundImages`, così nell'editor non copre i collider con una grande regione selezionabile.
+La grafica `fg_ground` è creata nel loader C++ e registrata con `addBackgroundImage()`: nell'editor resta visibile senza coprire i collider con una grande regione selezionabile. Il JSON contiene soltanto il profilo fisico del terreno.
 
 Quando `onGround()` è vero, `Player::update()` esegue un raycast verso il basso con `b2World_CastRayClosest()`. Se la shape colpita appartiene a un `Terrain` inclinato, calcola una forza tangenziale per compensare la componente della gravità lungo la pendenza. Questo trattamento serve alla sensazione del movimento sulle rampe; non sostituisce il contatto fisico Box2D. Il raycast aiuta inoltre a scegliere un terreno quando il player tocca segmenti adiacenti.
 
