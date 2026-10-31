@@ -35,12 +35,12 @@ Il [diagramma completo delle classi](CustomPlatformer-Diagramma-delle-classi) af
 
 ## Dal `main()` al gioco
 
-1. `main()` registra `PlatformerGame` come istanza di `Game`, inizializza `SpriteFactory`, `LevelLoader`, `Audio` e, se abilitato, `Fonts`.
+1. `main()` crea e registra `PlatformerGame`. Il costruttore del gioco inizializza `SpriteFactory`, `Audio` e i font opzionali; `LevelLoader` offre metodi statici e non richiede inizializzazione.
 2. `PlatformerGame::init()` carica `"overworld"`, crea l'HUD e aggiunge il menu iniziale. L'ordine nello stack è **scena di gioco -> HUD -> menu**.
 3. Il menu è bloccante: finché rimane in cima, la scena di gioco viene disegnata ma non riceve update e input. `New Game` ne richiede la rimozione con `popSceneLater()`.
 4. `Game::run()` passa gli eventi alle scene, aggiorna la simulazione con un semi-fixed timestep tramite `GameScene` e disegna con `Window` e `View`.
 
-`LevelLoader::load("overworld")` legge `levels/overworld.json` attraverso `LevelData` e crea la scena con i parametri del documento. `loadJson()` converte le categorie `Static`, `HammerBrother`, `Lift` e `Mario` nelle rispettive entità. Terreno, scatole, tubi, nemici, ascensori e posizione del player sono quindi descritti nel JSON; il piccolo esempio di trigger rimane nel loader come lambda passata a un `Trigger` generico. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
+`LevelLoader::load("overworld")` legge `levels/overworld.json` attraverso `LevelData` e crea la scena con parametri definiti nel C++. `loadJson()` converte le categorie `Static`, `HammerBrother`, `Lift` e `Mario` nelle rispettive entità. Collider e spawn sono nel JSON; grafica di terreno, blocchi e tubi, impostazioni della scena e trigger di esempio sono nel loader C++. Gli statici generici sono trasparenti. Vedi [LevelData e livelli JSON](Core-Livelli-JSON).
 
 ## Percorso consigliato
 
