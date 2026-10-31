@@ -38,10 +38,10 @@ flowchart TD
 
 ## Dal `main()` al livello
 
-1. `main()` registra `PlatformerGame` come istanza di `Game` e inizializza `SpriteFactory`, `LevelLoader` e `Audio`.
+1. `main()` crea e registra `PlatformerGame`. Il costruttore del gioco inizializza `SpriteFactory`, `Audio` e i font opzionali; `LevelLoader` offre metodi statici e non richiede inizializzazione.
 2. `PlatformerGame::init()` aggiunge nell'ordine `level0`, HUD e menu iniziale. Il menu è bloccante; `New Game` lo chiude.
-3. `LevelLoader::load("level0")` legge `levels/level0.json` con `LevelData` e crea la scena; `loadJson()` istanzia terreno, ingranaggi, giocatore, immagini del mondo e overlay.
-4. Durante il gioco, `GameScene` gestisce il ciclo delle scene; `PlatformerGameScene` avanza Box2D e distribuisce i suoi eventi; `RigidObject` sincronizza la trasformazione del body con il rendering.
+3. `LevelLoader::load("level0")` legge `levels/level0.json` con `LevelData` e crea la scena con parametri definiti nel C++; `loadJson()` istanzia i collider del terreno, gli ingranaggi e il giocatore dalle regioni JSON. Immagini del mondo e overlay sono configurati nel loader C++.
+4. Durante il gioco, `Game` gestisce il ciclo delle scene; `PlatformerGameScene` avanza Box2D e distribuisce i suoi eventi; `RigidObject` sincronizza la trasformazione del body con il rendering.
 
 La distinzione essenziale è questa: **Box2D decide moto e contatti fisici**, mentre gli oggetti del progetto decidono cosa quei contatti significano per il gameplay. `RigidObject::collision()` è il punto di raccordo, non un secondo solver.
 
