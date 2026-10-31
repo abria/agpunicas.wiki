@@ -12,7 +12,7 @@ Le figure sono tratte dalla relazione [Slope in SimplePlatformer](https://claude
 
 In tutte le figure **y cresce verso il basso**. Un valore di y minore indica quindi una superficie più alta. Le misure sono in unità di scena; una unità corrisponde alla dimensione nominale di un blocco, non a un pixel.
 
-Il rettangolo di una `Slope` ha larghezza e altezza positive. `risesRight == true` indica una salita verso destra. Il triangolo serve per il disegno: **solo il segmento inclinato sostiene il corpo**. La base e il lato verticale del triangolo possono essere attraversati.
+`Slope` riceve un segmento inclinato (`LineF`) e calcola internamente il rettangolo che lo contiene e `_risesRight`: true indica una salita verso destra. Il verso non dipende dall'ordine degli estremi. Nell'editor la rampa è una linea di categoria `Slope`, senza un campo JSON `risesRight`. **Solo il segmento inclinato sostiene il corpo**: base e lato verticale dell'ingombro non sono superfici solide. Nel gioco il collider è trasparente e la grafica proviene dallo sfondo; i triangoli nelle figure servono alla spiegazione geometrica.
 
 `Slope::sweep()` e `Slope::overlap()` restituiscono `false`: il rettangolo che delimita la rampa non deve creare collisioni né nel percorso CCD né in quello discreto. Il contatto con il segmento viene risolto esplicitamente da `DynamicObject`.
 
