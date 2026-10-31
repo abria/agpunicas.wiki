@@ -30,7 +30,7 @@ Le texture possono essere condivise da molti sprite: è il motivo per cui i prog
 
 Il rettangolo sorgente seleziona la regione **nella texture**, mentre `drawRect` indica l'area **nella scena**. `Sprite::render()` trasforma quest'ultima con la camera e usa `SDL_RenderTextureRotated()` per copia, rotazione e flip. Con `fit = true` l'immagine riempie il rettangolo logico; con `fit = false` viene corretta per proporzioni e scala tramite `pixelUnitSize`, utile per un personaggio con immagine più ampia del collider.
 
-La classe base conserva un puntatore a `SDL_Texture`, ma non distrugge la texture. Il progetto deve mantenere valida la spritesheet finché gli sprite che la usano possono essere disegnati. Anche uno sprite assegnato a `RenderableObject` non viene eliminato automaticamente dal distruttore dell'oggetto: è importante stabilire una politica di durata delle risorse nelle factory e nelle classi concrete.
+La classe base conserva un puntatore a `SDL_Texture`, ma non distrugge la texture. Il progetto deve mantenere valida la spritesheet finché gli sprite che la usano possono essere disegnati. Nei quattro prototipi le texture appartengono alla `SpriteFactory`: vengono caricate con `init(renderer)` e liberate nel suo distruttore, dopo la distruzione delle scene. Anche uno sprite assegnato a `RenderableObject` non viene eliminato automaticamente dal distruttore dell'oggetto: è importante stabilire una politica di durata delle risorse nelle factory e nelle classi concrete.
 
 ## `AnimatedSprite`
 
