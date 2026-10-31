@@ -13,9 +13,19 @@ auto font = Fonts::instance()->font("Lucida");
 
 `setInstance()` permette anche un uso polimorfico. `Game`, per esempio, può registrare come istanza globale un oggetto di una classe derivata definita dal progetto.
 
-Le istanze vengono create al primo accesso e devono essere distrutte con `uninstance()` durante la chiusura. Il pattern è comodo per servizi realmente globali, ma non va usato come sostituto automatico del passaggio esplicito delle dipendenze.
+Le istanze vengono create al primo accesso e devono essere distrutte con `destroyInstance()` durante la chiusura. Il pattern è comodo per servizi realmente globali, ma non va usato come sostituto automatico del passaggio esplicito delle dipendenze.
 
-`instance()` costruisce l'oggetto soltanto alla prima richiesta. `setInstance()` elimina l'istanza precedente e registra un puntatore già creato: così un `Game*` può riferirsi alla sottoclasse scelta dal progetto. L'ordine conta: `Game` crea il renderer nel proprio costruttore, quindi le factory di texture possono inizializzarsi dopo; i servizi di audio e font vengono inizializzati prima di usarli nelle scene. Evita di richiamare `instance()` dopo `uninstance()` durante la chiusura, perché ne creerebbe una nuova.
+`instance()` costruisce l'oggetto soltanto alla prima richiesta. `setInstance()` registra un puntatore già creato ed elimina l'eventuale istanza precedente; se il puntatore è già quello registrato, non fa nulla. Questo consente a `Game*` di riferirsi alla sottoclasse scelta dal progetto. Il distruttore del template azzera il riferimento anche se l'oggetto viene eliminato da un proprietario esterno, come accade all'HUD singleton di ActionRPG quando la scena viene rimossa. Evita di chiamare `instance()` dopo `destroyInstance()` durante la chiusura, perché ne creerebbe una nuova.
+
+## Avvio e chiusura dei servizi
+
+Nei quattro prototipi, il costruttore di `Game` crea la finestra e il renderer. Il costruttore di `PlatformerGame` o `RPGGame` inizializza poi `SpriteFactory`, `Audio` e, con `WITH_TTF`, `Fonts`. `LevelLoader` non è un singleton: offre funzioni statiche per caricare i livelli.
+
+`SpriteFactory` ha un costruttore vuoto; il gioco chiama `SpriteFactory::instance()->init(window()->renderer())`. Ricevere il renderer evita di richiamare `Game::instance()` mentre il gioco è ancora in costruzione. La factory carica le texture e le libera nel proprio distruttore.
+
+Dopo la costruzione, il main registra il gioco e chiama `init()` per creare livelli, HUD e menu, quindi `run()`. Il reset ricostruisce le scene tramite `init()`, senza ricaricare i servizi.
+
+Alla chiusura, il distruttore del gioco concreto elimina prima le scene con `clearScenes()` e poi i servizi tramite `releaseServices()` privato; quello di `Game` libera la finestra. In ActionRPG viene gestita anche l'istanza HUD. Infine il main chiama `SDL_Quit()`. Se l'inizializzazione dei servizi fallisce nel costruttore, un `catch (...)` chiama `releaseServices()` e rilancia: il distruttore della classe non verrebbe eseguito per un oggetto la cui costruzione è fallita.
 
 ## Audio
 
@@ -36,6 +46,8 @@ Il servizio espone operazioni per riprodurre, fermare, mettere in pausa e ripren
 `Audio` crea un mixer SDL3_mixer e una traccia dedicata alla musica. Ogni chiamata a `playSound()` può creare una nuova traccia per quel suono; `forceReplay` ferma le tracce precedenti dello stesso ID prima di riprodurlo. `stopSound(id)` agisce su tutte le tracce di quell'effetto. Per la musica ci sono `playMusic()`, `pauseMusic()`, `resumeMusic()` e `haltMusic()`. Gli ID sono i nomi dei file senza estensione: `assets/sounds/jump.wav` diventa `"jump"`.
 
 Se un ID audio non esiste, il servizio non può riprodurre il file; controlla prima il nome e la cartella esportata accanto all'eseguibile. `pauseAllLoopingSounds()` e `resumeAllLoopingSounds()` riguardano gli effetti in loop, non sostituiscono i comandi separati per la musica.
+
+`toggleMute()` attiva o disattiva il volume dell'intero mixer, quindi agisce sia sulla musica sia sugli effetti senza fermarne la riproduzione. Nei quattro prototipi il tasto `V` richiama questa funzione, anche nei menu e in pausa. Durante l'inserimento di testo il comando è sospeso, per consentire di scrivere la lettera V.
 
 ## Font
 
