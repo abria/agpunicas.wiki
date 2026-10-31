@@ -17,12 +17,28 @@
 Una sequenza tipica è:
 
 ```cpp
-agp::Game::setInstance(new MyGame());
-agp::Game::instance()->init();
-agp::Game::instance()->run();
+try
+{
+    auto* game = new MyGame();
+    agp::Game::setInstance(game);
+    game->init();
+    game->run();
+}
+catch (const char* error)
+{
+    fprintf(stderr, "ERROR: %s\n", error);
+}
+catch (...)
+{
+    fprintf(stderr, "ERROR: unknown exception\n");
+}
+agp::Game::destroyInstance();
+SDL_Quit();
 ```
 
-Il costruttore di `Game` crea e inizializza la finestra, quindi il renderer è disponibile prima di creare texture nelle factory del progetto. `init()` non viene chiamato automaticamente dal costruttore: il `main()` dei prototipi lo invoca esplicitamente prima di `run()`. Alla fine del ciclo, `Game::destroy()` elimina le scene, la finestra e chiama `SDL_Quit()`.
+Il costruttore di `Game` crea e inizializza la finestra. Il costruttore del gioco concreto inizializza poi i servizi, passando il renderer alla `SpriteFactory`. Il main registra il gioco soltanto dopo la costruzione: le scene, che possono usare `Game::instance()`, vengono create nel successivo `init()`. Questo metodo non è chiamato automaticamente dal costruttore.
+
+`run()` esegue il ciclo; la pulizia avviene nei distruttori. Il gioco concreto elimina scene e servizi, poi il `Game` comune libera la finestra, posseduta tramite `std::unique_ptr<Window>`. `SDL_Quit()` rimane nel main e viene eseguito anche se l'avvio fallisce. I main terminano con un semplice `return 0`, senza una variabile per il codice di uscita. Vedi [Servizi e risorse](Core-Servizi#avvio-e-chiusura-dei-servizi).
 
 Il costruttore di `Game` sceglie anche il sistema di rendering:
 
