@@ -81,17 +81,18 @@ sequenceDiagram
     M->>S: objectMoved(this)
     Note over M: Ritorno a CollidableObject::update()
     alt CCD attiva
-        M->>M: annulla lo spostamento iniziale<br/>detectResolveCollisionsCCD(_dt)<br/>applica lo spostamento corretto
+        M->>M: annulla lo spostamento iniziale<br/>resolveCollisionsCCD(_dt)<br/>applica lo spostamento corretto
     else Collision detection discreta
-        M->>M: detectCollisionsAABB()<br/>resolveCollisionsAABB()
+        M->>M: resolveCollisionsAABB()
     end
-    Note over S,A: Durante la detection: query alla scena, test geometrici<br/>e collision(...) sui due oggetti<br/>Anche la risposta può cambiare la posizione
+    M->>M: detectContacts()<br/>collision(with, BEGIN / STAY / END, fromDir)
+    Note over S,A: Dopo la risoluzione fisica arrivano le notifiche di gioco.<br/>BEGIN/END raggiungono entrambi; STAY segue gli update<br/>ed è inoltrato agli oggetti passivi.
     Note over M: Ritorno a Mario::update():<br/>aggiorna stato, sceglie sprite e flip
     M-->>S: aggiornamento completato
     deactivate M
 ```
 
-L'animazione dello sprite corrente avanza nella classe base; Mario sceglie poi quale sprite usare in base al nuovo stato. Le collisioni possono invocare `kill()` o creare oggetti, ma l'inserimento e la deallocazione restano affidati a `refreshObjects()`. Per la geometria dei contatti, vedi [Movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni).
+L'animazione dello sprite corrente avanza nella classe base; Mario sceglie poi quale sprite usare in base al nuovo stato. Le collisioni possono invocare `kill()` o creare oggetti, ma l'inserimento e la deallocazione restano affidati a `refreshObjects()`. Per scrivere una reazione di gioco, vedi [Usare Contact](Contatti-BEGIN-STAY-END). Per la geometria dei contatti, vedi [Movimento e collisioni](CustomPlatformer-Movimento-e-Collisioni).
 
 ## Dentro refreshObjects: prima dimenticare, poi distruggere
 
