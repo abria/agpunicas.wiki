@@ -4,6 +4,8 @@
 
 ![Schermata di CustomPlatformerSlopes](https://raw.githubusercontent.com/abria/agpunicas/main/demo_SuperMarioBros3.png)
 
+Per scrivere interazioni di gioco nelle tre demo con collisioni personalizzate, parti dalla guida [Usare Contact: BEGIN, STAY ed END](Contatti-BEGIN-STAY-END).
+
 ## Cosa studiare
 
 Il confronto con [CustomPlatformer](CustomPlatformer) mostra come estendere un platform basato su collider AABB con superfici inclinate. `Slope` descrive un segmento statico inclinato; `DynamicObject` gestisce il movimento sulla superficie per Mario, nemici e power-up. In salita il movimento rallenta con la pendenza; a riposo l’entità scivola verso valle. Le `Platform` consentono a tutti i dinamici il passaggio dal basso e dai lati, ma sostengono chi atterra dall’alto.
