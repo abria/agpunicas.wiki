@@ -16,7 +16,7 @@ Alla pressione di `A`, `Link::attack()` riproduce un suono, crea una `Sword` e p
 
 La `Sword` è un `DynamicObject` temporaneo legato a Link. Ogni update legge la direzione corrente, corregge posizione, angolo e flip dello sprite, poi costruisce un collider `RotatedRectF` la cui rotazione segue `AnimatedSprite::currentTime()`. Il collider cambia quindi insieme alla fase del colpo: non è un rettangolo fisso davanti al personaggio. Mostrare i collider durante l'animazione aiuta a vedere questa relazione.
 
-`Enemy::collision()` elimina il nemico quando `with` è una `Sword`. In questo esempio non c'è un sistema completo di punti vita o danno: `Link::hurt()` e `Link::die()` sono vuoti. Inoltre `Sword` non implementa un filtro di collisione specifico, quindi la selezione di candidati segue le regole generali di `CollidableObject`.
+`Enemy::collision()` elimina il nemico su `Contact::BEGIN` quando `with` è una `Sword`. STAY ed END non applicano un altro colpo. In questo esempio non c'è un sistema completo di punti vita o danno: `Link::hurt()` e `Link::die()` sono vuoti. Inoltre `Sword` non implementa un filtro di collisione specifico, quindi la selezione di candidati segue le regole generali di `CollidableObject`.
 
 Un dettaglio dell'implementazione: nella seconda metà dell'animazione `Sword::update()` modifica il layer di Link se la spada è dietro di lui. Il controllo corrente può scattare in più update; non considerare quel cambio di layer una transizione garantita una sola volta.
 
@@ -32,8 +32,8 @@ L'`NPC` dell'esempio apre un `DialogBox` con testo e tre opzioni. Le callback de
 A -> RPGGameScene::event() -> Link::attack()
   -> new Sword(Link) + schedule("attack_off")
   -> Sword::update() aggiorna sprite e OBB
-  -> CollidableObject::detectCollisions()
-  -> Enemy::collision() -> kill()
+  -> CollidableObject::detectContacts()
+  -> Enemy::collision(..., Contact::BEGIN, ...) -> kill()
 ```
 
 `kill()` marca l'oggetto per la rimozione differita da parte della scena: non va interpretato come una `delete` immediata. Per inventario, menu e dialogo consulta [UI e portali](ActionRPG-UI-e-Portali).
