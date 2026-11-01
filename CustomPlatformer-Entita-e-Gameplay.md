@@ -10,19 +10,19 @@ Le classi fisiche descrivono *come* un oggetto si muove e incontra gli altri. Le
 
 ## Attacco: oggetto e scheduler
 
-Il tasto `A` chiama `Mario::attack()`. Nel percorso normale crea una `Sword`, che è un `DynamicObject` temporaneo collegato a Mario. A ogni update la spada segue il personaggio, orienta lo sprite, ricostruisce il collider e ne varia la larghezza in funzione dell'avanzamento di `AnimatedSprite`. `collidableWith()` la limita ai nemici; `collision()` invoca `Enemy::smash()`.
+Il tasto `A` chiama `Mario::attack()`. Nel percorso normale crea una `Sword`, che è un `DynamicObject` temporaneo collegato a Mario. A ogni update la spada segue il personaggio, orienta lo sprite, ricostruisce il collider e ne varia la larghezza in funzione dell'avanzamento di `AnimatedSprite`. `collidableWith()` la limita ai nemici; `collision()` invoca `Enemy::smash()` soltanto su `Contact::BEGIN`. Il colpo non si ripete durante STAY e non viene applicato su END.
 
 L'attacco non avvia un thread: `Mario` registra uno scheduler `"attack_off"` per la durata dell'animazione della spada. Alla scadenza disattiva lo stato d'attacco, chiede alla scena di eliminare la spada e azzera il puntatore. Una nuova pressione durante l'attacco riavvia l'azione e sostituisce la spada precedente. È un esempio concreto di [scheduler degli oggetti](Core-Scene-e-Oggetti).
 
 ## Nemici e proiettili
 
-`Enemy` è la base dei nemici dinamici. La sua `collision()` reagisce a Mario: se è possibile schiacciare il nemico e Mario è invincibile, chiama `smash()`; altrimenti chiama `Mario::hurt()`. `smash()` disabilita le collisioni, modifica moto e flip, riproduce un suono e programma la rimozione dopo due secondi. Nel costruttore di questo esempio Mario parte con `_invincible = true`: è una scelta dimostrativa da tenere presente quando si osservano gli scontri.
+`Enemy` è la base dei nemici dinamici. La sua `collision()` reagisce a Mario su BEGIN e STAY, ignorando END: se è possibile schiacciare il nemico e Mario è invincibile, chiama `smash()`; altrimenti chiama `Mario::hurt()`. `smash()` disabilita le collisioni, modifica moto e flip, riproduce un suono e programma la rimozione dopo due secondi. Nel costruttore di questo esempio Mario parte con `_invincible = true`: è una scelta dimostrativa da tenere presente quando si osservano gli scontri.
 
 `HammerBrother` mostra un comportamento costruito con più scheduler: genera martelli periodicamente, tenta salti a intervalli e, dopo un ritardo, passa dall'oscillazione attorno al punto iniziale all'inseguimento. `Hammer` nasce vicino al lanciatore, poi uno scheduler attiva gravità, impulso, direzione e rotazione; `collidableWith()` lo limita a Mario. Sprite di camminata, lancio e salto dipendono dallo stato corrente, senza cambiare la classe base del motore.
 
 ## Piattaforme e trigger
 
-`Lift` deriva da `KinematicObject` e oscilla entro un intervallo verticale o orizzontale. La classe base registra i `DynamicObject` in contatto e, durante l'update, ne corregge lo spostamento: chi si trova sopra viene trasportato insieme alla piattaforma, chi la urta da sotto o di lato riceve la correzione sull'asse pertinente. Il contatto controlla anche il passaggio temporaneo dal CCD al percorso AABB per l'oggetto trasportato.
+`Lift` deriva da `KinematicObject` e oscilla entro un intervallo verticale o orizzontale. La classe base registra i `DynamicObject` in contatto e, durante l'update, ne corregge lo spostamento: chi si trova sopra viene trasportato insieme alla piattaforma, chi la urta da sotto o di lato riceve la correzione sull'asse pertinente. BEGIN e STAY registrano o aggiornano il passeggero; END lo rimuove. L’appoggio dall’alto disabilita temporaneamente il CCD del passeggero; END lo riabilita.
 
 Nel JSON gli ascensori appartengono alla categoria `Lift`, con proprietà `vertical`, `range` e `layer`. Il costruttore sceglie autonomamente lo sprite `platform`.
 
@@ -38,7 +38,7 @@ if (!lifts.empty())
         });
 ```
 
-La cattura per valore conserva la lista dei puntatori anche dopo il ritorno dal loader. Nel JSON non servono una regione `Trigger`, ID, azioni o riferimenti agli ascensori. `Trigger::collision()` filtra l'oggetto osservato ma non il parametro `begin`: esegue quindi il task anche alla notifica di fine contatto, secondo il comportamento originale. In Box2DPlatformer e ActionRPG il trigger generico riceve lo stesso tipo di task, ma lo esegue solo all'ingresso.
+La cattura per valore conserva la lista dei puntatori anche dopo il ritorno dal loader. Nel JSON non servono una regione `Trigger`, ID, azioni o riferimenti agli ascensori. `Trigger::collision()` esegue il task soltanto su `Contact::BEGIN` dell’oggetto osservato: restare nella zona o uscirne non attiva nuovamente `toggleFreezed()`. Un nuovo ingresso lo attiva una volta ancora. Per zone con effetti continuativi o all’uscita, vedi [Usare Contact](Contatti-BEGIN-STAY-END).
 
 ## Morte e interfaccia
 
