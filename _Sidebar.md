@@ -27,6 +27,8 @@
 
 ## Esempi di gioco
 
+- [Usare Contact: BEGIN, STAY, END](Contatti-BEGIN-STAY-END)
+
 ### CustomPlatformer
 
 - [Panoramica](CustomPlatformer)
