@@ -2,6 +2,8 @@
 
 Il motore fisico di questo esempio vive nel progetto, non nel core. `GameScene` fornisce il timestep e il contenitore degli oggetti; `MovableObject` integra velocità e posizione, mentre `CollidableObject` gestisce collision detection e collision response. Non c'è un Box2D world né un solver esterno.
 
+Se vuoi implementare un nemico, un trigger o un oggetto raccoglibile, leggi prima [Usare Contact: BEGIN, STAY ed END](Contatti-BEGIN-STAY-END): la callback è comune alle tre demo; qui approfondiamo la fisica che la alimenta.
+
 ## Gerarchia e ruoli
 
 ```text
@@ -31,7 +33,8 @@ Mario::update()
        -> MovableObject::update()
             -> RenderableObject::update() -> Object::update()
             -> accelera, limita la velocità, sposta
-       -> cerca e risolve le collisioni
+       -> cerca e risolve le collisioni fisiche
+       -> detectContacts(): invia BEGIN, STAY ed END
   -> aggiorna stato, sprite e flip
 ```
 
@@ -53,11 +56,11 @@ posizione iniziale -> posizione prevista -> area spazzata
                                   -> nuova velocità -> posizione finale
 ```
 
-Questa **continuous collision detection (CCD)** riduce il passaggio attraverso ostacoli sottili quando un oggetto si muove rapidamente. Un oggetto `compenetrable` produce l'interazione logica senza la correzione fisica della velocità; il progetto mantiene separatamente i contatti compenetrabili per rilevarne la fine.
+Questa **continuous collision detection (CCD)** riduce il passaggio attraverso ostacoli sottili quando un oggetto si muove rapidamente. Un oggetto `compenetrable` produce l'interazione logica senza la correzione fisica della velocità; anche un attraversamento completo nello stesso passo viene registrato come contatto e notificato tramite `Contact`.
 
 ## Modalità alternativa: AABB
 
-`setCCD(false)` sceglie la collision detection discreta: `detectCollisionsAABB()` cerca le intersezioni correnti con `checkCollisionAABB()`, memorizza asse e profondità, quindi `resolveCollisionsAABB()` sposta l'oggetto fuori dalla compenetrazione. La correzione è completa contro statici e cinematici e più morbida contro dinamici. Questo percorso non prevede un tempo d'impatto nel corso del frame: confrontalo con il CCD per capire il compromesso tra i due metodi.
+`setCCD(false)` sceglie la collision detection discreta: `resolveCollisionsAABB()` cerca le intersezioni correnti con `checkCollisionAABB()`, accumula le correzioni e sposta l’oggetto fuori dalla compenetrazione. I compenetrabili non producono questa correzione. Per gli altri la risposta è completa contro statici e cinematici e più morbida contro dinamici. Questo percorso verifica la posizione dopo il movimento, senza stimare il tempo d’impatto.
 
 `KinematicObject` usa questa modalità per i dinamici appoggiati sopra una piattaforma: nella notifica di contatto disabilita temporaneamente il loro CCD e lo riabilita quando il contatto finisce. È una scelta specifica del progetto, non una regola generale del core.
 
@@ -65,7 +68,11 @@ Questa **continuous collision detection (CCD)** riduce il passaggio attraverso o
 
 Prima che la scena distrugga un oggetto, `CollidableObject::forgetObject()` elimina i riferimenti a esso dai contatti memorizzati; `KinematicObject` li elimina anche dagli oggetti trasportati. Questo avviene anche per gli oggetti congelati: vedi il [ciclo di vita degli oggetti](Core-Scene-e-Oggetti#ciclo-di-vita-di-un-oggetto).
 
-`collision(with, begin, fromDir)` separa la **risposta di gioco** (danno, trigger, suoni) dalla risposta fisica. Entrambi gli oggetti ricevono la notifica, con direzione opposta; `detectDecollisions()` confronta i contatti correnti e precedenti e invia `begin = false` quando un contatto termina. Chi implementa un'azione da eseguire solo all'ingresso deve controllare `begin`: una chiamata con `true` può avvenire in più passi di contatto, non va interpretata automaticamente come un evento unico.
+`collision(with, contact, fromDir)` riceve `Contact::BEGIN` all’ingresso, `Contact::STAY` durante la permanenza e `Contact::END` all’uscita. Per un’azione unica controlla `contact == Contact::BEGIN`; per una reazione valida finché il contatto esiste usa `contact != Contact::END`. Su END `fromDir` vale `Direction::NONE`. Esempi e significato dei parametri sono nella [guida a Contact](Contatti-BEGIN-STAY-END).
+
+`detectContacts()` lavora dopo la risoluzione fisica: considera anche i collider a contatto entro una piccola tolleranza, così un appoggio già risolto continua a generare STAY. Statici, trigger e cinematici ricevono le notifiche dagli oggetti attivi. Non serve confrontare liste o gestire `_detectsContacts` nelle entità che ereditano queste basi.
+
+`falling()` esprime lo stato «in aria e con velocità verticale positiva», anche quando l’appoggio su un Lift cambia la modalità CCD. `grounded()` segnala l’atterraggio; `!midair()` indica invece che l’oggetto è appoggiato. Per una meccanica da eseguire durante tutta la permanenza sulla piattaforma non usare `grounded()` come stato permanente.
 
 Il modello usa un singolo collider rettangolare per oggetto. Non rappresenta nativamente pendenze o forme composte e non sostituisce i test logici delle classi concrete. Per un confronto con un solver completo, vedi la [panoramica di Box2DPlatformer](Box2DPlatformer).
 
