@@ -8,6 +8,8 @@ La pendenza non viene trattata come un blocco rettangolare e non si applica un g
 
 Le figure sono tratte dalla relazione [Slope in SimplePlatformer](https://claude.ai/artifact/86ze9SdbxTd1KGXnAZWAxw), fornita dall'autore. La spiegazione qui è adattata al codice di **CustomPlatformerSlopes**, che aggiunge scivolamento, collisioni discrete e gestione dell'inizio/fine dei contatti. Le sigle P, R e U nelle figure identificano i blocchi della relazione, non i numeri di riga di questo prototipo.
 
+Se vuoi implementare un nemico, un trigger o un oggetto raccoglibile, leggi prima [Usare Contact: BEGIN, STAY ed END](Contatti-BEGIN-STAY-END): la callback è comune alle tre demo; qui approfondiamo la fisica che la alimenta.
+
 ## 1. Geometria e convenzioni
 
 In tutte le figure **y cresce verso il basso**. Un valore di y minore indica quindi una superficie più alta. Le misure sono in unità di scena; una unità corrisponde alla dimensione nominale di un blocco, non a un pixel.
@@ -69,12 +71,12 @@ flowchart TD
     F -->|No| H[Muovi, rileva sovrapposizioni e correggi la posizione]
     G --> I[finishMovement: verifica il supporto e finalizza lo stato]
     H --> I
-    I --> J[detectDecollisions: notifica i contatti terminati]
+    I --> J[detectContacts: notifica BEGIN, STAY, END]
 ```
 
 `CollidableObject::update()` usa questo ordine per entrambi i percorsi. `dt <= 0` interrompe l'aggiornamento; la fisica congelata non entra nei passaggi delle rampe.
 
-Il movimento libero viene annullato perché la scelta del supporto e il CCD devono partire dalla posizione iniziale. **Preparare il movimento e confermare il contatto sono due operazioni diverse**: tra le due, un muro può ridurre lo spostamento, un lift può intercettare la discesa o una callback può far rimbalzare l'oggetto.
+Il movimento libero viene annullato perché la scelta del supporto e il CCD devono partire dalla posizione iniziale. **Preparare il movimento e confermare il contatto sono due operazioni diverse**: tra le due, un muro può ridurre lo spostamento, un lift può intercettare la discesa. Le callback di Contact vengono eseguite dopo la finalizzazione: un rimbalzo richiesto dalla logica di gioco non viene quindi sovrascritto dall’allineamento alla rampa.
 
 ### Corrispondenza con il prototipo del Drive
 
@@ -85,7 +87,7 @@ Il movimento libero viene annullato perché la scelta del supporto e il CCD devo
 | Solver CCD della classe base | CCD **oppure** rilevazione e risoluzione AABB discreta |
 | Controlli dopo il CCD e finalizzazione in `update()` | `finishMovement()`, dopo il movimento effettivo |
 | Scrittura di `_rect.pos` | `setPos()`, per notificare anche l'indice spaziale della scena |
-| Notifiche del contatto | Registrazione dei metadati, notifiche `begin` e successivo controllo dei contatti terminati |
+| Notifiche del contatto | Registrazione del supporto, poi notifiche BEGIN, STAY ed END |
 
 Il nucleo geometrico conserva la stessa suddivisione e gli stessi nomi del refactoring didattico: `curRect`, `nextRect`, `curSlope`, `contactY`, `_slope`, `_x_vel_factor`.
 
@@ -228,7 +230,7 @@ Un blocco statico alla quota della sommità continua la superficie della rampa. 
 - `atHighEnd`: il blocco si trova dal lato alto della rampa;
 - `adjacent`: i rispettivi bordi orizzontali coincidono entro `joinTolerance`.
 
-Se tutte sono vere, il blocco è escluso dai test per quel contatto candidato. **Viene escluso l'intero oggetto**, non soltanto una sua faccia: anche le normali notifiche di collisione con quel blocco vengono saltate in quel passo. È un'assunzione di costruzione del livello, non una regola universale per qualsiasi geometria sovrapposta.
+Se tutte sono vere, il blocco è escluso dai test per quel contatto candidato. **Viene escluso l’intero oggetto dai test fisici del movimento**, non soltanto una sua faccia. Alla posizione finale la rilevazione dei contatti può comunque riconoscere il blocco, per esempio quando i piedi ne hanno raggiunto la superficie. È un'assunzione di costruzione del livello, non una regola universale per qualsiasi geometria sovrapposta.
 
 Nel prototipo GitHub questa eccezione riguarda soltanto blocchi statici non compenetrabili. Le altre slope, i trigger e le `Platform` attraversabili mantengono le proprie regole. Le pareti che non soddisfano il raccordo restano solide.
 
@@ -236,7 +238,7 @@ Nel prototipo GitHub questa eccezione riguarda soltanto blocchi statici non comp
 
 Il movimento diagonale viene ora sottoposto al CCD oppure alla risoluzione discreta. Nel percorso CCD, la correzione usa direttamente `_vel`, evitando `velAdd()` e il relativo limite di velocità: una velocità temporaneamente aumentata dalla discesa non deve essere troncata come se fosse la velocità memorizzata.
 
-In `finishMovement()` il supporto rimane una candidatura da verificare. La fisica potrebbe essere stata disabilitata, la rampa eliminata o una collisione potrebbe aver prodotto un rimbalzo. In questi casi l'allineamento alla rampa non deve sovrascrivere la risposta di gioco.
+In `finishMovement()` il supporto rimane una candidatura da verificare: si scartano un supporto non valido o una discesa già fermata da un altro ostacolo. Le notifiche di Contact arrivano dopo questo metodo, così l’allineamento alla rampa non sovrascrive un rimbalzo o un’altra risposta di gioco.
 
 ### Una piattaforma sopra la rampa ha precedenza
 
@@ -252,7 +254,7 @@ La posizione ottenuta dalle collisioni rimane valida. Riallineare comunque i pie
 
 Durante una salita, x e y sono legate dal vincolo geometrico. Se un soffitto impedisce di raggiungere la quota prevista, fermare soltanto y permetterebbe al corpo di avanzare orizzontalmente dentro la rampa.
 
-`finishMovement()` riconosce il contatto verso l'alto oppure una quota finale più bassa di quella pianificata; ripristina `_movementStartPos`, azzera **entrambe** le componenti e scarta `_slope`. Qui il movimento è già avvenuto, quindi serve anche il ripristino della posizione, oltre all'azzeramento della velocità.
+`finishMovement()` riconosce il contatto verso l’alto con un oggetto **non compenetrabile**, oppure una quota finale più bassa di quella pianificata; ripristina `_movementStartPos`, azzera **entrambe** le componenti e scarta `_slope`. Qui il movimento è già avvenuto, quindi serve anche il ripristino della posizione, oltre all'azzeramento della velocità.
 
 ## 11. Rimuovere il fattore orizzontale senza annullare il muro
 
@@ -301,17 +303,23 @@ Se rimanesse negativa durante una salita, `midair()` potrebbe interpretare il co
 
 Il ripristino dello stato verticale è quindi distinto dal riallineamento geometrico dopo un muro. Entrambi avvengono alla fine, ma risolvono problemi diversi.
 
-## 14. Registrare il supporto e notificare la fine dei contatti
+## 14. Il contatto con la rampa: BEGIN, STAY ed END
 
-La rampa non ha partecipato ai test generici della forma. `finishMovement()` deve quindi registrare esplicitamente:
+Dal punto di vista di un’entità, una rampa usa la stessa [API Contact](Contatti-BEGIN-STAY-END) di pavimenti e piattaforme:
 
-- l'oggetto in `_collisions`;
-- l'asse `DOWN` in `_collisionAxes`;
-- profondità zero in `_collisionDepths`, perché il corpo è già allineato.
+- all’atterraggio riceve `BEGIN`;
+- durante l’appoggio e lo scivolamento riceve `STAY`;
+- al salto o quando lascia la rampa riceve `END`.
 
-Questi dati servono anche a `midair()` nel percorso discreto, che cerca un contatto con un oggetto statico o cinematico sotto il corpo. Segue la coppia di notifiche logiche: la rampa riceve `UP`, il corpo `DOWN`, con `begin = true`.
+Il personaggio riceve `fromDir == Direction::DOWN`; la rampa riceve `UP`. Su END la direzione è `NONE`. Non serve un handler diverso solo perché l’appoggio è inclinato.
 
-Infine `_slope` torna `nullptr`: è il candidato temporaneo del passo, non l'archivio dei contatti. **Azzerare quel puntatore non cancella `_collisions`.** `CollidableObject::detectDecollisions()` viene eseguito dopo, confronta i contatti con quelli precedenti e notifica `begin = false` solo per quelli effettivamente terminati. Invertire l'ordine farebbe sembrare terminato un appoggio che sta per essere registrato di nuovo.
+La rampa è esclusa dai test generici della forma. Per questo `finishMovement()` registra il supporto dopo l’allineamento:
+
+```cpp
+_contacts[_slope] = Direction::DOWN;
+```
+
+Questa informazione serve anche a `midair()` nella modalità discreta. `_slope` torna poi `nullptr`: è il candidato temporaneo del passo, mentre il contatto resta registrato. Soltanto dopo viene eseguito `detectContacts()`, che emette BEGIN, STAY ed END. Controllare la fine dei contatti prima di registrare l’appoggio farebbe sembrare interrotto un contatto ancora valido.
 
 ## 15. Piattaforme attraversabili e modalità discreta
 
