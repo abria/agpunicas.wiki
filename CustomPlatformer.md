@@ -4,6 +4,8 @@
 
 ![Schermata di CustomPlatformer](https://raw.githubusercontent.com/abria/agpunicas/main/demo_SuperMarioBros.png)
 
+Per scrivere interazioni di gioco nelle tre demo con collisioni personalizzate, parti dalla guida [Usare Contact: BEGIN, STAY ed END](Contatti-BEGIN-STAY-END).
+
 ## Mappa del progetto
 
 ```mermaid
