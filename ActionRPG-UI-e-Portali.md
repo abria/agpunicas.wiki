@@ -25,14 +25,14 @@ Il menu iniziale è bloccante; il menu di pausa offre `Resume`, `Reset` e `Quit`
 Il `Trigger` di base riceve un task `std::function<void()>` e lo esegue quando entra l'oggetto osservato. `Portal` specializza questa logica per programmare la transizione e gestire l'arrivo alla destinazione; il trigger generico resta indipendente dal teletrasporto.
 
 ```text
-Link entra nel Portal
+Link entra nel Portal: Contact::BEGIN
   -> freeze del player; setTransitionEnter(true)
   -> dopo 1 s: spostamento al centro del Portal destinazione
   -> setTransitionEnter(false); setTransitionExit(true)
   -> dopo 1 s: fine shader; player riattivato
 ```
 
-La posizione di arrivo usa il centro del portale di destinazione meno metà della dimensione del rettangolo di Link. Il flag `_playerArrived` sul portale di arrivo sopprime l'attivazione inversa finché Link non termina quel contatto. `setPos()` aggiorna anche l'indice spaziale; `_autoKillWhenOutsideScene = false` e la radice del quadtree più ampia consentono di raggiungere la casa fuori dalla mappa nominale. La pagina [Quadtree](Core-Quadtree) spiega perché questi due confini sono distinti.
+La posizione di arrivo usa il centro del portale di destinazione meno metà della dimensione del rettangolo di Link. Il flag `_playerArrived` sul portale di arrivo sopprime l’attivazione inversa: quel portale riceve BEGIN ma non avvia una nuova transizione, ignora STAY e si riarma su END. Un ingresso successivo genera un nuovo BEGIN e può avviare il ritorno. Questo è un esempio di uso congiunto di [Contact e stato della meccanica](Contatti-BEGIN-STAY-END): BEGIN distingue l’ingresso, `_playerArrived` distingue un arrivo tramite teletrasporto. `setPos()` aggiorna anche l'indice spaziale; `_autoKillWhenOutsideScene = false` e la radice del quadtree più ampia consentono di raggiungere la casa fuori dalla mappa nominale. La pagina [Quadtree](Core-Quadtree) spiega perché questi due confini sono distinti.
 
 ## Maschera circolare e costo
 
