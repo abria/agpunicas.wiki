@@ -27,6 +27,7 @@
 
 ## Esempi di gioco
 
+- [Starter kit per i contributi](Starter-kit-per-i-contributi)
 - [Usare Contact: BEGIN, STAY, END](Contatti-BEGIN-STAY-END)
 
 ### CustomPlatformer
