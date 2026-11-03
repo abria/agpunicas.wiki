@@ -63,7 +63,7 @@ I font vengono aperti a una risoluzione di rasterizzazione comune e sono poi usa
 
 ## Scheduler
 
-Lo `Scheduler` appartiene a ogni `Scene` e consente di eseguire una funzione dopo un intervallo, una sola volta o periodicamente. Anche `Object` espone metodi di scheduling, collegando le attività alla scena che lo contiene.
+Sia `Scene` sia `Object` possiedono i propri scheduler, per eseguire una funzione dopo un intervallo, una sola volta o periodicamente. `Object` offre anche `sequence()` per descrivere più azioni con attese cumulative e `unscheduleSequence()` per annullarle: ogni passo usa un normale scheduler dell'oggetto.
 
 È adatto a eventi di gioco come cooldown, animazioni ritardate e transizioni. Non crea thread: le funzioni vengono eseguite durante l'aggiornamento della scena.
 
