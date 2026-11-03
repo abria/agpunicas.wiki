@@ -10,6 +10,7 @@ Quasi ogni contributo ha bisogno di qualcosa che esiste già. Controlla questa t
 
 | Ti serve… | Usa | Invece di |
 | --- | --- | --- |
+| Più azioni con attese note, in ordine | `sequence()` dell'oggetto | Catene di `schedule()` annidati |
 | Un'azione dopo un ritardo, ripetuta o un cooldown | `schedule()` dell'oggetto | Contatori di tempo o di frame in `update()` |
 | Un'azione che deve avvenire anche dopo la rimozione dell'oggetto | `_scene->schedule()` | Uno scheduler dell'oggetto che sta per morire |
 | Fare qualcosa quando il giocatore entra in una zona | `Trigger` con una lambda | Un oggetto che confronta rettangoli a ogni `update()` |
@@ -84,9 +85,33 @@ schedule("spawnHammer", 0.7f + (rand() % 100) / 1000.0f, [this]
 | Parametro | Significato |
 | --- | --- |
 | `id` | Nome dell'azione. Lo stesso `id` sostituisce l'azione precedente: con `overwrite = true` (default) il conto alla rovescia **riparte**. |
-| `ritardo` | Secondi prima della prima esecuzione e fra due ripetizioni. Deve essere positivo. |
+| `ritardo` | Secondi prima della prima esecuzione e fra due ripetizioni. Può essere zero per eseguire al prossimo update; per ripetizioni temporizzate usa un valore positivo. |
 | `loop` | `0` una volta; `N` una volta più `N` ripetizioni; `-1` per sempre. |
 | `overwrite` | `false` lascia correre un timer già attivo con lo stesso `id`: `Soldier` di ActionRPG lo usa per non rimandare all'infinito il sonno. |
+
+### Una sequenza leggibile, senza annidamenti
+
+Quando le attese sono note, `Object::sequence(id, steps)` traduce una lista di coppie **attesa, azione** in normali `schedule()`. Per esempio, in una sottoclasse di `RenderableObject`:
+
+```cpp
+sequence("comparsa", {
+    {0.0f, [this]() { setVisible(false); }},
+    {2.0f, [this]() { setVisible(true); }},
+    {1.0f, [this]() { kill(); }}
+});
+```
+
+Le scadenze sono **0, 2 e 3 secondi** dall'avvio della sequenza: ogni attesa si somma alle precedenti. Il primo passo a zero parte al prossimo `Object::update()`, non durante la chiamata a `sequence()`. I passi scaduti nello stesso update vengono eseguiti nell'ordine della lista, anche se il frame supera più scadenze.
+
+- Una nuova `sequence("comparsa", ...)` sostituisce tutti i passi ancora in attesa della precedente, anche se la nuova lista è più corta.
+- `unscheduleSequence("comparsa")` annulla i passi rimasti. Una lista vuota ha lo stesso effetto. `unschedule()` continua invece a cancellare un singolo scheduler.
+- La sequenza appartiene all'oggetto: segue i suoi update, si ferma quando viene congelato e scompare quando viene distrutto. Dopo `kill()` non vengono eseguiti altri passi dell'oggetto.
+- Le callback possono annullare o riavviare la propria sequenza. I nuovi scheduler creati da una callback iniziano dal prossimo update dell'oggetto.
+- Usa nomi distinti, senza sovrapporre i prefissi: `comparsa/` è riservato ai passi interni. Non usarlo per altri scheduler o sequenze.
+
+Le attese devono essere finite e non negative, e ogni azione deve essere valida; altrimenti viene lanciata `std::invalid_argument` senza sostituire la sequenza precedente. `sequence()` è disponibile su `Object`, non su `Scene`.
+
+La sequenza misura il tempo, non la conclusione delle azioni: se un passo avvia un'animazione, il successivo non ne rileva automaticamente la fine. Se il passaggio dipende da una condizione, usa callback o funzioni con nomi chiari e mantieni il concatenamento necessario. Il lancio periodico di `HammerBrother` sopra resta un esempio di `schedule()` ripetuto, con una decisione a ogni lancio.
 
 **Oggetto o scena?**
 
@@ -243,7 +268,7 @@ Le interrogazioni `midair()`, `grounded()` e `falling()` descrivono lo stato del
 
 ## Checklist prima del merge
 
-- [ ] Ritardi, ripetizioni e cooldown usano `schedule()`, non contatori scritti a mano.
+- [ ] Ritardi, ripetizioni e cooldown usano `schedule()`; sequenze con attese note usano `sequence()`, senza contatori scritti a mano.
 - [ ] Le reazioni ai contatti stanno in `collision()` e scelgono la fase giusta.
 - [ ] I filtri per tipo stanno in `collidableWith()`.
 - [ ] Il collider è stato controllato a schermo con il tasto `C`.
