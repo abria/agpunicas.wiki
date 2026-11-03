@@ -105,7 +105,27 @@ L'identificatore consente di sovrascrivere un'azione; sugli oggetti, `unschedule
 
 Lo scheduler è utile per animazioni logiche, cooldown, cambi di stato e azioni differite. Non crea thread: viene aggiornato nello stesso game loop.
 
-Con `loop = 0` l'azione viene eseguita una volta; con un valore positivo `N`, una volta più `N` ripetizioni; con `-1`, continua indefinitamente. Usa un ritardo positivo: lo scheduler considera attivo un timer solo finché il tempo residuo è maggiore di zero. Le azioni dell'oggetto avanzano quando viene chiamato `Object::update()`; quelle della scena avanzano in `Scene::update()`. Un oggetto congelato nella `GameScene` non aggiorna neppure i propri scheduler.
+Con `loop = 0` l'azione viene eseguita una volta; con un valore positivo `N`, una volta più `N` ripetizioni; con `-1`, continua indefinitamente. Un ritardo zero esegue il task al prossimo update. Per ripetizioni distanziate nel tempo usa un ritardo positivo; con zero viene eseguito al massimo un task per update. Le azioni dell'oggetto avanzano quando viene chiamato `Object::update()`; quelle della scena avanzano in `Scene::update()`. Un oggetto congelato nella `GameScene` non aggiorna neppure i propri scheduler.
+
+### Sequenze di azioni su Object
+
+`Object::sequence(id, steps)` riceve un `std::vector<std::pair<float, std::function<void()>>>`. Ogni coppia contiene un'attesa relativa al passo precedente e una callback. Internamente somma le attese e chiama `schedule()` una volta per passo: non aggiunge thread o un secondo sistema di timer.
+
+```cpp
+sequence("comparsa", {
+    {0.0f, [this]() { setVisible(false); }},
+    {2.0f, [this]() { setVisible(true); }},
+    {1.0f, [this]() { kill(); }}
+}); // in una sottoclasse di RenderableObject: scadenze a 0, 2, 3 s
+```
+
+L'ordine dei passi è preservato anche quando più scadenze cadono nello stesso update. Gli indici interni sono riempiti con zeri per mantenere questo ordine nella mappa degli scheduler. Il prefisso `id + "/"` è riservato: non usarlo per altri scheduler o nomi di sequenza sovrapposti.
+
+Una nuova sequenza con lo stesso `id` sostituisce l'intera sequenza precedente; `unscheduleSequence(id)` cancella i passi ancora in attesa. Una lista vuota annulla la sequenza. Attese negative, non finite, somme non finite e callback vuote causano `std::invalid_argument`, prima di cancellare la sequenza esistente.
+
+`Object::update()` esegue una copia degli scheduler presenti all'inizio dell'update. Un numero di revisione distingue un timer da uno che lo ha sostituito: una callback può annullare o riprogrammare anche se stessa senza invalidare l'iterazione. I nuovi scheduler iniziano al prossimo update; quelli cancellati o sostituiti vengono saltati. Gli scheduler sono conservati per valore, senza smart pointer. Se l'oggetto viene marcato con `kill()`, non vengono eseguite altre callback dell'oggetto.
+
+I tempi sono quelli degli update dell'oggetto: congelamento e rimozione valgono anche per la sequenza. Questo helper non attende condizioni esterne o il completamento di un'animazione e non è disponibile su `Scene`. Per l'uso pratico vedi lo [Starter kit](Starter-kit-per-i-contributi#una-sequenza-leggibile-senza-annidamenti).
 
 ## Query geometriche
 
