@@ -8,7 +8,7 @@ Per scrivere interazioni di gioco nelle tre demo con collisioni personalizzate, 
 
 ## Cosa studiare
 
-Il confronto con [CustomPlatformer](CustomPlatformer) mostra come estendere un platform basato su collider AABB con superfici inclinate. `Slope` descrive un segmento statico inclinato; `DynamicObject` gestisce il movimento sulla superficie per Mario, nemici e power-up. In salita il movimento rallenta con la pendenza; a riposo l’entità scivola verso valle. Le `Platform` consentono a tutti i dinamici il passaggio dal basso e dai lati, ma sostengono chi atterra dall’alto.
+Il confronto con [CustomPlatformer](CustomPlatformer) mostra come estendere un platform basato su collider AABB con superfici inclinate. `Slope` descrive un segmento statico inclinato; `DynamicObject` gestisce il movimento sulla superficie per Mario, nemici e power-up. In salita il movimento rallenta e in discesa accelera, con moltiplicatori costanti che non dipendono dalla pendenza; a riposo l’entità scivola verso valle. Le `Platform` consentono a tutti i dinamici il passaggio dal basso e dai lati, ma sostengono chi atterra dall’alto.
 
 Il livello iniziale `1-1` include sei rampe, definite da linee di categoria `Slope` e trasparenti nel gioco, fra tratti piani, tubi e una valle. La grafica proviene dallo sfondo; la vista dei collider mostra i segmenti. Sprite e audio provengono dal prototipo SMB3.
 
