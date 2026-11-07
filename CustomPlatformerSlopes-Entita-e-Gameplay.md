@@ -6,9 +6,9 @@ Le interazioni usano `collision(with, contact, fromDir)`. La guida [Usare Contac
 
 ## Mario e le animazioni
 
-`Mario` traduce i comandi in movimento, salto, corsa e accovacciamento e gestisce le interazioni specifiche del personaggio. Il supporto alle rampe proviene da `DynamicObject`: Mario eredita rallentamento in salita, scivolamento a riposo e raccordi fra superfici.
+`Mario` traduce i comandi in movimento, salto, corsa e accovacciamento e gestisce le interazioni specifiche del personaggio. Il supporto alle rampe è pianificato da `Slope` e applicato da `DynamicObject`: Mario eredita rallentamento in salita, accelerazione in discesa, scivolamento a riposo e raccordi fra superfici.
 
-L’animazione di camminata considera anche lo spostamento effettivo dovuto allo scivolamento. Quando il giocatore rilascia il comando in salita, l’inerzia residua viene smorzata rapidamente e Mario inizia a scendere muovendo le gambe.
+L’animazione di camminata considera anche lo spostamento effettivo dovuto allo scivolamento. Quando il giocatore rilascia il comando in salita, l’inerzia residua viene smorzata rapidamente e Mario inizia a scendere muovendo le gambe. Quando sale una rampa con un comando attivo, Mario usa l’animazione di corsa anche senza il tasto di corsa.
 
 ## Nemici, blocchi e oggetti
 
