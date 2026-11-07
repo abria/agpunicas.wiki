@@ -6,7 +6,7 @@ Il problema delle rampe è far camminare un corpo **AABB**, che rimane verticale
 
 La pendenza non viene trattata come un blocco rettangolare e non si applica un generico solver per corpi rigidi. Si impone un vincolo geometrico ai piedi dell'oggetto, con regole di movimento arcade. Il calcolo appartiene a `Slope`, che pianifica il passo e poi lo verifica; `DynamicObject` lo collega al ciclo di collisione, quindi Mario, nemici e power-up ereditano il comportamento.
 
-Le figure sono tratte dalla relazione [Slope in SimplePlatformer](https://claude.ai/artifact/86ze9SdbxTd1KGXnAZWAxw), fornita dall'autore, con le etichette adattate a questo prototipo: **prepare** indica `Slope::prepareMovement()`, **finish** indica `Slope::Motion::finishMovement()` e **piano** il rettangolo pianificato prima delle altre collisioni. La spiegazione è adattata al codice di **CustomPlatformerSlopes**, che aggiunge scivolamento, collisioni discrete e gestione dell'inizio/fine dei contatti.
+Le figure sono tratte dalla relazione [Slope in SimplePlatformer](https://claude.ai/artifact/86ze9SdbxTd1KGXnAZWAxw), fornita dall'autore, con le etichette adattate a questo prototipo: **prepare** indica `Slope::prepareMovement()`, **finish** indica `Slope::Motion::finishMovement()` e **piano** il rettangolo pianificato prima delle altre collisioni. La spiegazione è adattata al codice di **CustomPlatformerSlopes**, che aggiunge scivolamento, collisioni discrete, gestione dell'inizio/fine dei contatti e una leggera penetrazione dei piedi nella rampa. Le figure su `supportY`, sui fattori di velocità e sulla valle sono state disegnate per questo prototipo; nelle altre, per chiarezza, i piedi poggiano sul segmento e la penetrazione (al massimo 0.25 unità) è omessa.
 
 Se vuoi implementare un nemico, un trigger o un oggetto raccoglibile, leggi prima [Usare Contact: BEGIN, STAY ed END](Contatti-BEGIN-STAY-END): la callback è comune alle tre demo; qui approfondiamo la fisica che la alimenta.
 
@@ -50,13 +50,37 @@ return _risesRight ? rect().bottom() - t * rect().size.y
 
 Il **clamp** è parte della geometria dei raccordi: quando il piede supera un estremo, si usa la quota dell'estremo, anziché prolungare indefinitamente la retta inclinata. Questo permette di entrare da un piano, arrivare sulla sommità e uscire dalla rampa. Il clamp non crea un pavimento infinito: `overlapsX` stabilisce separatamente se esiste ancora supporto.
 
+### La quota di appoggio: `supportY` e la penetrazione
+
+Un AABB con il piede a monte esattamente sul segmento sembra sospeso: tutto il lato a valle resta staccato dalla superficie. Per un effetto più naturale il prototipo lascia affondare il piede a monte di `VerticalPenetration = 0.25` unità di scena. La quota usata dalla fisica non è quindi `surfaceY`, ma `supportY`:
+
+```cpp
+float surface = surfaceY(body);
+// Taper penetration at both ends to meet adjacent flat ground continuously.
+float depth = std::min(VerticalPenetration,
+    std::min(surface - rect().top(), rect().bottom() - surface));
+return surface + std::max(0.0f, depth);
+```
+
+![supportY: penetrazione di 0.25 affusolata verso entrambi gli estremi](https://github.com/user-attachments/assets/c18b1ec0-c0cc-4b65-acb6-70e15eb9c1d4)
+
+La penetrazione è **affusolata** verso gli estremi, così la quota di appoggio coincide con quella del segmento proprio dove la rampa incontra il pavimento o il blocco in cima. Lungo la rampa si distinguono tre tratti:
+
+| Tratto | `depth` | `supportY` |
+| --- | --- | --- |
+| Piede della rampa (ultimi 0.25 di dislivello) | `bottom - surfaceY` | `bottom`: un breve tratto piano alla quota del pavimento |
+| Parte centrale | `VerticalPenetration` | `surfaceY + 0.25`: parallela al segmento |
+| Sommità (primi 0.25 di dislivello) | `surfaceY - top` | `2 * surfaceY - top`: pendenza doppia fino a raggiungere la sommità |
+
+Senza l'affusolamento, entrando da un piano o uscendo in cima il corpo dovrebbe scendere o risalire di 0.25 in un solo passo. `surfaceY` resta la quota geometrica del segmento: la usano `joinsTop` e le figure; **tutti i confronti di appoggio usano `supportY`**.
+
 ## 2. Le responsabilità e l'ordine di un passo
 
 | Classe | Responsabilità |
 | --- | --- |
-| `MovableObject` | Integra gravità, accelerazioni, attrito e salto. Conserva velocità corrente e precedente. |
+| `MovableObject` | Integra gravità, accelerazioni, attrito e salto. Conserva velocità corrente e precedente; espone `maxSpeedX()` per lo scivolamento. |
 | `CollidableObject` | Annulla il movimento libero, salva `movementStartCollider()` e chiama gli hook `prepareMovement()` e `finishMovement()`. Esegue CCD o risoluzione discreta, registra i contatti e notifica BEGIN, STAY ed END. |
-| `Slope` | Geometria della rampa, fattore di velocità e scivolamento. Pianifica il passo (`prepareMovement`), lo verifica (`Motion::finishMovement`) e riconosce il raccordo in cima (`joinsTop`). |
+| `Slope` | Geometria della rampa (`surfaceY`, `supportY`), parametri di gameplay, fattore di velocità e scivolamento. Pianifica il passo (`prepareMovement`), lo verifica (`Motion::finishMovement`) e riconosce il raccordo in cima (`joinsTop`). |
 | `Slope::Motion` | Piano di un passo per un singolo corpo: supporto candidato, fattore orizzontale, scivolamento, velocità e quota pianificate. |
 | `DynamicObject` | Conserva il proprio `_slopeMotion` e ridefinisce gli hook. Applica la posizione finale con `setPos()`, registra il supporto ed esclude il blocco del raccordo in `collidableWith()`. |
 | `Platform` | Filtra i contatti con le piattaforme attraversabili usando `movementStartCollider()`. |
@@ -122,29 +146,49 @@ Questa scelta permette anche di attraversare il triangolo dal basso. Senza la di
 
 ### Supporto attuale e supporto futuro
 
-La prima scansione trova `curSlope`, cioè la rampa che sostiene il corpo **prima** del passo. Sono necessari sovrapposizione in x e distanza verticale entro `contactTolerance = 0.01` unità di scena:
+La prima scansione trova `curSlope`, cioè la rampa che sostiene il corpo **prima** del passo. Sono necessari sovrapposizione in x e distanza verticale dalla quota di appoggio entro `contactTolerance = 0.01` unità di scena:
 
 ```cpp
-std::abs(curRect.bottom() - slope->surfaceY(curRect)) <= contactTolerance
+std::abs(curRect.bottom() - slope->supportY(curRect)) <= contactTolerance
 ```
 
-Il codice considera solo rampe vive, collidibili e accettate da entrambi gli oggetti tramite `collidableWith`. La prima rampa valida fissa il supporto corrente. La stessa scansione raccoglie in `slopes` tutte le rampe accettate, così la ricerca successiva non scorre di nuovo l'intera scena. Un corpo in caduta può non avere `curSlope` e tuttavia atterrare su una rampa durante il passo.
+Il codice considera solo rampe vive, collidibili e accettate da entrambi gli oggetti tramite `collidableWith`. La prima rampa valida fissa il supporto corrente. Se anche una seconda rampa, di verso opposto, sostiene il corpo esattamente alla stessa quota (scarto inferiore a `0.0001`), il corpo è fermo nel tratto piano di una valle: la scansione imposta `restingInValley`, usato dallo scivolamento (§ 6). La stessa scansione raccoglie in `slopes` tutte le rampe accettate, così la ricerca successiva non scorre di nuovo l'intera scena. Un corpo in caduta può non avere `curSlope` e tuttavia atterrare su una rampa durante il passo.
 
 `curSlope` e `motion.support` non sono sinonimi: la prima guida la partenza del movimento; il secondo sarà il supporto **candidato all'arrivo**, eventualmente diverso in una valle.
 
 ## 4. Fattore di velocità e scivolamento
 
-Con pendenza `s = height / width`, il fattore orizzontale è:
+Il comportamento su una rampa è regolato da quattro costanti di `Slope`, raccolte in testa a `Slope.h`. Le velocità sono orizzontali e relative al moto in piano:
 
-| Movimento effettivo | `motion.xFactor` |
+```cpp
+static constexpr float VerticalPenetration = 0.25f;    // maximum, in scene units
+static constexpr float IdleDownhillMultiplier = 1.0f;  // uses the body's flat speed limit
+static constexpr float DownhillMultiplier = 1.3f;
+static constexpr float UphillMultiplier = 0.8f;
+```
+
+Un `static_assert` impedisce valori negativi, o nulli per i moltiplicatori attivi. **I fattori non dipendono più dalla pendenza**: modificare queste quattro righe è il modo previsto per regolare il gameplay.
+
+![Fattori orizzontali con e senza comando](https://github.com/user-attachments/assets/18eea78e-925f-45b1-8a0c-b670b05346a3)
+
+`motion.xFactor` dipende da comando e verso del moto effettivo:
+
+| Situazione | `motion.xFactor` |
 | --- | --- |
-| Salita | `1 / (1 + s)` |
-| Discesa | `1 + s` |
-| Velocità nulla o nessun supporto corrente | `1` |
+| Comando concorde con il moto, in salita | `UphillMultiplier` (0.8) |
+| Comando concorde con il moto, in discesa | `DownhillMultiplier` (1.3) |
+| Comando opposto al moto (`body.skidding()`) | `1`: la frenata conserva lo spostamento in piano finché il verso non si inverte |
+| Nessun comando, inerzia in salita | `1`, dopo la frenata aggiuntiva descritta sotto |
+| Nessun comando, inerzia in discesa | `IdleDownhillMultiplier` (1.0) |
+| Nessun supporto corrente | `1` |
 
-![Fattore di velocità in salita e discesa; esempi del livello didattico](https://raw.githubusercontent.com/abria/agpunicas/main/CustomPlatformerSlopes/docs/slopes/speed-factor.svg)
+```cpp
+bool uphill = curSlope->_risesRight ? velocity.x > 0 : velocity.x < 0;
+motion.xFactor = released ? (uphill ? 1.0f : IdleDownhillMultiplier)
+    : (body.skidding() ? 1.0f : curSlope->speedFactor(velocity.x));
+```
 
-È una regola di gameplay, non una legge di conservazione dell'energia. Il verso viene dedotto da `velocity.x`, non dal comando: durante una frenata l'oggetto può ancora muoversi nel verso opposto all'input.
+È una regola di gameplay, non una legge di conservazione dell'energia. Salita e discesa vengono dedotte da `velocity.x`, non dal comando: durante una frenata l'oggetto può ancora muoversi nel verso opposto all'input, e proprio per questo in frenata i moltiplicatori attivi non si applicano. `speedFactor()` restituisce soltanto il moltiplicatore attivo corrispondente al verso.
 
 Il fattore agisce sullo spostamento del passo corrente:
 
@@ -153,25 +197,31 @@ velocity.x *= motion.xFactor;
 RectF nextRect = curRect + velocity * dt;
 ```
 
-Nel prototipo GitHub, prima di costruire `nextRect`, si aggiungono due regole:
+Prima di costruire `nextRect` si applicano altre due regole:
 
-- **Rilascio in salita:** con `released` e una rampa che rallenta il moto, una decelerazione aggiuntiva di `60 * (1 + s)` unità di scena/s² smorza l'inerzia residua, prima di calcolare il fattore. Il modulo viene limitato a zero per evitare che la frenata inverta da sola il verso; sotto `minSpeed` la velocità si annulla.
+- **Rilascio in salita:** senza comando e con moto ancora diretto a monte, una decelerazione aggiuntiva di `60 * (1 + s)` unità di scena/s², con `s = height / width`, smorza l'inerzia residua prima di calcolare il fattore. Il modulo viene limitato a zero per evitare che la frenata inverta da sola il verso; sotto `minSpeed` la velocità si annulla.
 - **Scivolamento passivo:** se c'è supporto, nessun comando e velocità orizzontale nulla, si usa temporaneamente `Slope::slideVelocity()`. Un comando ha precedenza e permette di ripartire in salita da fermi.
 
-La velocità passiva lungo la superficie è `5 * min(s, 2)` unità di scena/s, quindi al massimo 10. La sua componente orizzontale ha modulo:
+La velocità di scivolamento non dipende più dalla pendenza: è la velocità massima in piano del corpo, scalata da `IdleDownhillMultiplier`:
 
 ```cpp
-5 * std::min(gradient, 2.0f) / std::sqrt(1.0f + gradient * gradient)
+float Slope::slideVelocity(float flatSpeed) const
+{
+    float speed = std::abs(flatSpeed) * IdleDownhillMultiplier;
+    return _risesRight ? -speed : speed;
+}
+// in prepareMovement:
+velocity.x = restingInValley ? 0 : curSlope->slideVelocity(body.maxSpeedX());
 ```
 
-Il segno è sempre verso valle. Non si accumula un'accelerazione gravitazionale tangenziale: anche questa è una scelta arcade. `motion.sliding` distingue questo spostamento dalla velocità comandata, così da rimuoverlo completamente dopo il passo.
+`maxSpeedX()` è il getter di `MovableObject` per `_xVelMax`, aggiunto proprio per questo. Il segno è sempre verso valle e la quantità è orizzontale: la componente verticale viene ricavata dalla rampa nei passaggi successivi. Non si accumula un'accelerazione gravitazionale tangenziale: anche questa è una scelta arcade. `motion.sliding` distingue questo spostamento dalla velocità comandata, così da rimuoverlo completamente dopo il passo. Nel tratto piano di una valle (`restingInValley`) la velocità di scivolamento è nulla.
 
 ## 5. Seguire la rampa corrente prima di cercare quella successiva
 
 La prima previsione di `nextRect` usa la velocità scalata, ma la sua y contiene ancora il movimento libero. Se esiste `curSlope`, si porta il fondo del rettangolo candidato sulla sua superficie:
 
 ```cpp
-nextRect.pos.y += curSlope->surfaceY(nextRect) - nextRect.bottom();
+nextRect.pos.y += curSlope->supportY(nextRect) - nextRect.bottom();
 ```
 
 ![La sola gravità lascia il corpo sospeso durante una discesa](https://raw.githubusercontent.com/abria/agpunicas/main/CustomPlatformerSlopes/docs/slopes/follow-descent.svg)
@@ -182,7 +232,7 @@ Qui cambia soltanto **il rettangolo candidato**, non ancora la posizione reale. 
 
 ## 6. Scegliere la superficie all'arrivo: atterraggio e valle
 
-La seconda ricerca scorre le rampe raccolte in `slopes` e considera quelle sovrapposte in x a `nextRect`. Per ciascuna calcola `curSurfaceY`, `nextSurfaceY` e `onSurface`, che indica se i piedi erano già sulla superficie entro tolleranza.
+La seconda ricerca scorre le rampe raccolte in `slopes` e considera quelle sovrapposte in x a `nextRect`. Per ciascuna calcola `curSurfaceY` e `nextSurfaceY`, cioè `supportY` prima e dopo il passo, e `onSurface`, che indica se i piedi erano già sulla superficie entro tolleranza.
 
 La condizione completa è:
 
@@ -208,18 +258,22 @@ Nella valle il corpo scende lungo A, ma la sua larghezza può già portare il pi
 
 **Scivolamento passivo nella valle.** Se la superficie scelta richiederebbe di salire (`contactY < curRect.bottom()`), il prototipo annulla lo spostamento orizzontale e mantiene il supporto precedente. Il corpo si arresta vicino al fondo, invece di cambiare rampa e invertire il verso di scivolamento a ogni passo. Questa regola si applica allo scivolamento passivo, non al movimento comandato.
 
+**Fermo nel tratto piano.** La penetrazione affusolata dà a ciascuna rampa un breve tratto piano al piede (§ 1), largo `0.25 / s`. In una valle fra rampe opposte i due tratti si affiancano: un corpo abbastanza stretto, come Mario piccolo (collider largo 0.6), può avere entrambi i piedi a monte alla quota `bottom`. In quel caso `restingInValley` annulla la velocità di scivolamento e il corpo resta fermo, invece di oscillare fra le due rampe.
+
+![Valle fra rampe opposte: tratto piano condiviso e restingInValley](https://github.com/user-attachments/assets/38bcc870-6b32-4547-aaeb-b50af3111240)
+
 ## 7. Uscire da un estremo senza perdere la quota del raccordo
 
 Quando nessuna rampa accetta `nextRect`, ma esisteva `curSlope`, si mantiene quest'ultima come candidata per calcolare la quota finale limitata all'estremo:
 
 ```cpp
 motion.support = curSlope;
-contactY = curSlope->surfaceY(nextRect);
+contactY = curSlope->supportY(nextRect);
 ```
 
 ![Uscita dalla rampa alla quota dell'estremo](https://raw.githubusercontent.com/abria/agpunicas/main/CustomPlatformerSlopes/docs/slopes/endpoint.svg)
 
-Il passo può così arrivare esattamente alla quota del pavimento o della sommità. Questo non implica un contatto permanente oltre la rampa. `Motion::finishMovement()` conferma il supporto, e quindi azzera la velocità verticale, soltanto se alla posizione finale rimane sovrapposizione orizzontale. Uscendo completamente dal segmento, il corpo prosegue senza quel supporto e la gravità continua nei passi successivi.
+Il passo può così arrivare esattamente alla quota del pavimento o della sommità: agli estremi la penetrazione è nulla, quindi `supportY` coincide con la quota dell'estremo. Questo non implica un contatto permanente oltre la rampa. `Motion::finishMovement()` conferma il supporto, e quindi azzera la velocità verticale, soltanto se alla posizione finale rimane sovrapposizione orizzontale. Uscendo completamente dal segmento, il corpo prosegue senza quel supporto e la gravità continua nei passi successivi.
 
 ## 8. Tradurre il dislivello in una velocità temporanea
 
@@ -248,13 +302,13 @@ if (_slopeMotion.support && _slopeMotion.support->joinsTop(obj))
     return false;
 ```
 
-`Slope::joinsTop()` considera soltanto blocchi statici non compenetrabili: le altre slope, i trigger e le `Platform` attraversabili mantengono le proprie regole. Il raccordo è riconosciuto da tre condizioni leggibili:
+`Slope::joinsTop()` considera soltanto oggetti statici non compenetrabili, **incluse le `Platform` attraversabili**; le altre slope e i trigger mantengono le proprie regole. Includere le piattaforme risolve un caso concreto: entrando in discesa da una `Platform` allineata alla sommità, la piattaforma poteva intercettare il primo passo e far perdere per un istante l'appoggio. Ora il raccordo consegna il corpo alla rampa anche dalle piattaforme a senso unico. Il raccordo è riconosciuto da tre condizioni leggibili:
 
 - `sameTop`: blocco e rampa hanno la stessa quota superiore;
 - `atHighEnd`: il blocco si trova dal lato alto della rampa;
 - `adjacent`: i rispettivi bordi orizzontali coincidono entro la tolleranza.
 
-Se tutte sono vere, il blocco è escluso dai test per quel contatto candidato. **Viene escluso l'intero oggetto dai test fisici del movimento**, non soltanto una sua faccia. Alla posizione finale la rilevazione dei contatti può comunque riconoscere il blocco, per esempio quando i piedi ne hanno raggiunto la superficie: a quel punto `_slopeMotion.support` è già stato azzerato. È un'assunzione di costruzione del livello, non una regola universale per qualsiasi geometria sovrapposta. Le pareti che non soddisfano il raccordo restano solide.
+Se tutte sono vere, l'oggetto è escluso dai test per quel contatto candidato. **Viene escluso l'intero oggetto dai test fisici del movimento**, non soltanto una sua faccia. Alla posizione finale la rilevazione dei contatti può comunque riconoscere il blocco, per esempio quando i piedi ne hanno raggiunto la superficie: a quel punto `_slopeMotion.support` è già stato azzerato. È un'assunzione di costruzione del livello, non una regola universale per qualsiasi geometria sovrapposta. Le pareti che non soddisfano il raccordo restano solide.
 
 ## 10. Risolvere gli altri ostacoli e verificare il piano
 
@@ -301,19 +355,24 @@ velocity.x = sliding ? 0 : velocity.x / xFactor;
 
 Si divide **la velocità risultante**, non si ripristina una copia di quella iniziale: così si conserva un'eventuale riduzione prodotta da un muro. Lasciare applicato il fattore significherebbe riapplicarlo al risultato precedente in ogni aggiornamento.
 
-La velocità dello scivolamento passivo viene invece rimossa completamente. Se venisse conservata, l'attrito del passo successivo la tratterebbe come inerzia comandata e potrebbe introdurre effetti indesiderati, soprattutto dopo uno scivolamento bloccato. Mario usa `_slopeMotion.sliding` insieme allo spostamento effettivo per animare il cammino durante lo scivolamento.
+La velocità dello scivolamento passivo viene invece rimossa completamente. Se venisse conservata, l'attrito del passo successivo la tratterebbe come inerzia comandata e potrebbe introdurre effetti indesiderati, soprattutto dopo uno scivolamento bloccato. Mario usa `_slopeMotion.sliding` insieme allo spostamento effettivo per animare il cammino durante lo scivolamento. Usa inoltre `_slopeMotion.velocityY < 0` per riconoscere una salita comandata e mostrare l'animazione di corsa anche senza il tasto di corsa:
+
+```cpp
+else if (_running || (_walking && _xDir != Direction::NONE && _slopeMotion.velocityY < 0 && !midair()))
+    _sprite = _sprites[_super]["run"];
+```
 
 ## 12. Riallineare alla x realmente raggiunta
 
 Il dislivello era stato calcolato per tutto il movimento orizzontale pianificato. Un muro può ridurre soltanto la componente x: la quota inizialmente prevista non corrisponde più alla posizione finale.
 
-![Un muro accorcia dx: in salita il corpo galleggia, in discesa penetra, se la quota non viene ricalcolata](https://raw.githubusercontent.com/abria/agpunicas/main/CustomPlatformerSlopes/docs/slopes/wall-alignment.svg)
+![Un muro accorcia dx: in salita il corpo galleggia, in discesa penetra, se la quota non viene ricalcolata](https://github.com/user-attachments/assets/9d3c8c87-a40f-4324-bc74-620fb5d539fe)
 
 Se la rampa è ancora valida e sovrapposta in x, si ricampiona la superficie usando il collider **finale**:
 
 ```cpp
 // Motion::finishMovement(): body è una copia del collider finale
-body.pos.y += support->surfaceY(body) - body.bottom();
+body.pos.y += support->supportY(body) - body.bottom();
 
 // DynamicObject::finishMovement(): applica la correzione al corpo
 setPos(pos() + (body.pos - sceneCollider().pos));
@@ -372,11 +431,14 @@ Gli oggetti cinematici possono disabilitare il CCD del passeggero durante il con
 | Nome locale | Dove | Valore | Unità e scopo |
 | --- | --- | --- | --- |
 | `contactTolerance` | `prepareMovement`, `Motion::finishMovement` | `0.01` | Unità di scena: mantenimento dell'appoggio e confronto con la quota pianificata. |
+| (letterale) | `prepareMovement` | `0.0001` | Unità di scena: entrambe le rampe opposte di una valle sostengono il corpo alla stessa quota (`restingInValley`). |
 | `velTolerance` | `Motion::finishMovement` | `0.01` | Unità di scena/s: confronto fra velocità pianificata e risolta. |
 | `climbTolerance` | `Motion::finishMovement` | `0.0001` | Unità di scena: riconoscimento di una salita bloccata. |
 | `tolerance` | `joinsTop` | `0.001` | Unità di scena: coincidenza dei bordi nel raccordo alto. |
 
 Le tolleranze geometriche non devono essere confuse con quelle sulle velocità, anche quando hanno lo stesso valore numerico.
+
+`VerticalPenetration` non è una tolleranza: è un parametro di gameplay (§ 1), come i moltiplicatori di velocità (§ 4).
 
 Il modello assume rampe statiche, rettilinee e con dimensioni positive; i corpi rimangono AABB e non ruotano. Per ogni dinamico, la ricerca del supporto scorre una volta tutti gli oggetti della scena; la seconda ricerca usa solo le rampe raccolte nella prima. Le query spaziali del solver generico non accelerano questa scansione.
 
@@ -384,24 +446,17 @@ La ricerca sulle slope usa confronti fra posizione iniziale e candidata, non un 
 
 Queste scelte mantengono leggibile un controller arcade. Non equivalgono a una soluzione generale per mesh arbitrarie, rampe mobili o simulazione di corpi rigidi.
 
-## 17. Verifiche e sorgenti
+## 17. Sorgenti
 
-I test opzionali coprono rampe in entrambi i versi, CCD e modalità discreta, raccordi, valli, salto e atterraggio, pareti e soffitti, trigger, piattaforme attraversabili, scivolamento, rilascio in salita e due corpi con movimenti indipendenti sulla stessa rampa. Il test di integrazione carica il livello e gli asset, muove il vero Mario e verifica la serializzazione dell'editor.
-
-```sh
-cmake -S CustomPlatformerSlopes -B ../build-CustomPlatformerSlopes -DSLOPES_BUILD_TESTS=ON
-cmake --build ../build-CustomPlatformerSlopes
-ctest --test-dir ../build-CustomPlatformerSlopes --output-on-failure
-```
-
-Il refactoring del 23 ottobre 2026 ha reso esplicite le fasi sopra descritte. Quello del 1° novembre 2026 ha spostato pianificazione e verifica da `DynamicObject` a `Slope`, con un piano `Slope::Motion` per ogni corpo, e il salvataggio del collider di partenza in `CollidableObject`. Le regole del movimento sono rimaste le stesse.
+Il refactoring del 23 ottobre 2026 ha reso esplicite le fasi sopra descritte. Quello del 1° novembre 2026 ha spostato pianificazione e verifica da `DynamicObject` a `Slope`, con un piano `Slope::Motion` per ogni corpo, e il salvataggio del collider di partenza in `CollidableObject`. Le regole del movimento erano rimaste le stesse. Il 5 novembre 2026 la strategia è stata rifinita, sempre dentro `Slope` e senza toccare `DynamicObject`: penetrazione affusolata (`supportY`), moltiplicatori costanti e configurabili, scivolamento legato alla velocità massima in piano, arresto nel tratto piano delle valli e raccordo in cima esteso alle `Platform`. I test di regressione opzionali sono stati rimossi dalla repo.
 
 - [Slope.cpp](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/Slope.cpp): geometria, fattori, scivolamento, pianificazione, verifica del supporto e raccordi.
-- [Slope.h](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/Slope.h): interfaccia della rampa e significato dei campi di `Slope::Motion`.
+- [Slope.h](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/Slope.h): parametri di gameplay, interfaccia della rampa e significato dei campi di `Slope::Motion`.
 - [DynamicObject.cpp](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/DynamicObject.cpp): hook di movimento, applicazione del piano, registrazione del supporto e filtro del raccordo.
 - [DynamicObject.h](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/DynamicObject.h): il piano `_slopeMotion` di ciascun corpo.
 - [CollidableObject.cpp](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/CollidableObject.cpp): ordine del passo, collider di partenza, solver e fine dei contatti.
 - [MovableObject.cpp](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/MovableObject.cpp): integrazione e interrogazioni dello stato fisico.
 - [Platform.cpp](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/Platform.cpp) e [KinematicObject.cpp](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/KinematicObject.cpp): piattaforme e passeggeri.
-- [Test di regressione](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/tests/slopes.cpp) e [guida di compilazione](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/README.md).
+- [MovableObject.h](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/MovableObject.h): il getter `maxSpeedX()`.
+- [Guida di compilazione](https://github.com/abria/agpunicas/blob/main/CustomPlatformerSlopes/README.md).
 - [Figure SVG e provenienza](https://github.com/abria/agpunicas/tree/main/CustomPlatformerSlopes/docs/slopes).
